@@ -318,7 +318,7 @@
                 type="button"
                 class="rounded-xl bg-rose-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-rose-400"
               >
-                วางสาย
+                ปฏิเสธสาย
               </button>
             </div>
           </div>
@@ -488,16 +488,22 @@
     };
 
     const rtcConfig = {
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+      ],
     };
+
     let peerConnection = null;
     let localStream = null;
     let activeCallPeer = '';
     let activeCallRoomId = '';
     let activeCallVideoEnabled = false;
+    let callEstablished = false;
     let micMuted = false;
     let pendingIncomingCall = null;
     let callSignalUnsubs = [];
+    let pendingRemoteCandidates = [];
 
     const entryGateSection = document.getElementById('entryGateSection');
     const chatWorkspaceSection = document.getElementById('chatWorkspaceSection');
@@ -724,7 +730,6 @@
       });
     }
 
-    // แสดงข้อความที่ทุกคนคุยกันไว้ต่อเนื่อง และซ่อนเฉพาะแชทส่วนตัวของคนอื่นที่ไม่ได้เกี่ยวข้องกับเรา
     function isMessageVisibleToCurrentUser(msg) {
       if (!msg || msg.deleted) return false;
       const recipient = String(msg.recipient || '').trim();
@@ -742,7 +747,7 @@
 
       if (isPrivate) {
         chatModeHeading.textContent = `แชทส่วนตัวกับ ${target}`;
-        chatModeSubtext.textContent = `คุยส่วนตัวกับ "${target}" • ประวัติแชททั้งหมดยังคงอยู่ครบ`;
+        chatModeSubtext.textContent = `คุยส่วนตัวกับ "${target}" • กดโทรคุยหรือเปิดกล้องได้`;
         selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-left text-sm font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:bg-white/5';
         publicRoomBadge.className = 'rounded-lg bg-white/10 px-2.5 py-0.5 text-[11px] text-zinc-400';
         headerSwitchPublicBtn.classList.remove('hidden');
@@ -945,8 +950,9 @@
       callSignalUnsubs = [];
     }
 
-    async function cleanupCallMedia(remoteToo = true) {
+    async function cleanupCallMedia(remoteToo = true, reasonMessage = '') {
       clearCallListeners();
+      pendingRemoteCandidates = [];
       if (peerConnection) {
         try {
           peerConnection.close();
@@ -965,21 +971,40 @@
       if (remoteVideo) remoteVideo.srcObject = null;
       callStagePanel.classList.add('hidden');
       incomingCallBanner.classList.add('hidden');
+      incomingCallBanner.classList.remove('flex');
 
-      if (remoteToo && activeCallRoomId) {
-        try {
-          await remove(ref(db, `illegal_room/calls/${activeCallRoomId}`));
-        } catch (e) {}
-      }
+      const roomToClean = activeCallRoomId;
       activeCallPeer = '';
       activeCallRoomId = '';
       activeCallVideoEnabled = false;
+      callEstablished = false;
       micMuted = false;
       pendingIncomingCall = null;
       toggleMicBtn.textContent = 'ปิดไมค์';
+
+      if (remoteToo && roomToClean) {
+        try {
+          await remove(ref(db, `illegal_room/calls/${roomToClean}`));
+        } catch (e) {}
+      }
+
+      if (reasonMessage) {
+        showToast(reasonMessage);
+      }
+    }
+
+    async function flushRemoteCandidates(pc) {
+      if (!pc || !pc.remoteDescription) return;
+      while (pendingRemoteCandidates.length > 0) {
+        const cand = pendingRemoteCandidates.shift();
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } catch (e) {}
+      }
     }
 
     async function setupPeerConnection(roomId, isCaller) {
+      pendingRemoteCandidates = [];
       const pc = new RTCPeerConnection(rtcConfig);
       peerConnection = pc;
 
@@ -992,6 +1017,23 @@
       pc.ontrack = (event) => {
         if (event.streams && event.streams[0]) {
           remoteVideo.srcObject = event.streams[0];
+          callEstablished = true;
+          callStatusText.textContent = activeCallVideoEnabled
+            ? `กำลังเปิดกล้องคุยกับ ${activeCallPeer}`
+            : `กำลังโทรคุยกับ ${activeCallPeer}`;
+        }
+      };
+
+      pc.onconnectionstatechange = async () => {
+        if (pc.connectionState === 'connected') {
+          callEstablished = true;
+          callStatusText.textContent = activeCallVideoEnabled
+            ? `กำลังเปิดกล้องคุยกับ ${activeCallPeer}`
+            : `กำลังโทรคุยกับ ${activeCallPeer}`;
+        } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+          if (callEstablished && activeCallRoomId === roomId) {
+            await cleanupCallMedia(false, 'สายหลุดหรือวางสายแล้ว');
+          }
         }
       };
 
@@ -1003,7 +1045,7 @@
         : `illegal_room/calls/${roomId}/callerCandidates`;
 
       pc.onicecandidate = async (event) => {
-        if (event.candidate) {
+        if (event.candidate && activeCallRoomId === roomId) {
           try {
             await push(ref(db, candidatePath), event.candidate.toJSON());
           } catch (e) {}
@@ -1012,26 +1054,31 @@
 
       const unsubCand = onChildAdded(ref(db, remoteCandidatePath), async (snap) => {
         const candData = snap.val();
-        if (candData && peerConnection && peerConnection.remoteDescription) {
+        if (!candData || activeCallRoomId !== roomId) return;
+        if (peerConnection && peerConnection.remoteDescription) {
           try {
             await peerConnection.addIceCandidate(new RTCIceCandidate(candData));
           } catch (e) {}
+        } else {
+          pendingRemoteCandidates.push(candData);
         }
       });
       callSignalUnsubs.push(unsubCand);
 
       const unsubCallNode = onValue(ref(db, `illegal_room/calls/${roomId}`), async (snap) => {
         const val = snap.val();
-        if (!val) {
-          if (activeCallRoomId === roomId) {
-            await cleanupCallMedia(false);
-            showToast('วางสายแล้ว');
-          }
+        if (activeCallRoomId !== roomId) return;
+
+        if (!val || val.ended) {
+          await cleanupCallMedia(false, 'วางสายแล้ว');
           return;
         }
+
         if (isCaller && val.answer && peerConnection && !peerConnection.currentRemoteDescription) {
           try {
             await peerConnection.setRemoteDescription(new RTCSessionDescription(val.answer));
+            await flushRemoteCandidates(peerConnection);
+            callEstablished = true;
             callStatusText.textContent = activeCallVideoEnabled
               ? `กำลังเปิดกล้องคุยกับ ${activeCallPeer}`
               : `กำลังโทรคุยกับ ${activeCallPeer}`;
@@ -1068,26 +1115,37 @@
         return;
       }
 
+      const roomId = buildDmRoomId(state.nickname, target);
+      try {
+        await remove(ref(db, `illegal_room/calls/${roomId}`));
+      } catch (e) {}
+
       localVideo.srcObject = localStream;
       activeCallPeer = target;
-      activeCallRoomId = buildDmRoomId(state.nickname, target);
+      activeCallRoomId = roomId;
       activeCallVideoEnabled = withVideo;
+      callEstablished = false;
       micMuted = false;
       toggleMicBtn.textContent = 'ปิดไมค์';
 
       callStagePanel.classList.remove('hidden');
       callStatusText.textContent = withVideo
-        ? `กำลังโทรและเปิดกล้องหา ${target}...`
-        : `กำลังโทรหา ${target}...`;
+        ? `กำลังโทรและเปิดกล้องหา ${target} (รออีกฝ่ายรับสาย)...`
+        : `กำลังโทรหา ${target} (รออีกฝ่ายรับสาย)...`;
 
       const pc = await setupPeerConnection(activeCallRoomId, true);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
+      try {
+        await onDisconnect(ref(db, `illegal_room/calls/${activeCallRoomId}`)).remove();
+      } catch (e) {}
+
       await set(ref(db, `illegal_room/calls/${activeCallRoomId}`), {
         caller: state.nickname,
         callee: target,
         withVideo,
+        ended: false,
         offer: {
           type: offer.type,
           sdp: offer.sdp,
@@ -1103,7 +1161,7 @@
         const me = state.nickname.toLowerCase();
 
         const incomingEntry = Object.entries(val).find(([roomId, callObj]) => {
-          if (!callObj || !callObj.offer || callObj.answer) return false;
+          if (!callObj || !callObj.offer || callObj.answer || callObj.ended) return false;
           const calleeLower = String(callObj.callee || '').toLowerCase();
           const callerLower = String(callObj.caller || '').toLowerCase();
           return calleeLower === me && callerLower !== me && roomId !== activeCallRoomId;
@@ -1147,6 +1205,7 @@
       activeCallPeer = callInfo.caller;
       activeCallRoomId = callInfo.roomId;
       activeCallVideoEnabled = Boolean(callInfo.withVideo);
+      callEstablished = true;
       micMuted = false;
       toggleMicBtn.textContent = 'ปิดไมค์';
 
@@ -1157,6 +1216,7 @@
 
       const pc = await setupPeerConnection(activeCallRoomId, false);
       await pc.setRemoteDescription(new RTCSessionDescription(callInfo.offer));
+      await flushRemoteCandidates(pc);
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
 
@@ -1208,8 +1268,7 @@
     });
 
     hangupCallBtn.addEventListener('click', async () => {
-      await cleanupCallMedia(true);
-      showToast('วางสายแล้ว');
+      await cleanupCallMedia(true, 'วางสายแล้ว');
     });
 
     requestMediaPermBtn.addEventListener('click', requestPermissionsProactively);
