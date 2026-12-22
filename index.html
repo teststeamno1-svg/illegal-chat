@@ -89,7 +89,7 @@
         </div>
         <div>
           <h1 class="font-display text-base font-bold tracking-wide text-white sm:text-lg">สิ่งผิดกฎหมาย</h1>
-          <p class="text-[11px] text-zinc-300/80">พื้นที่พูดคุย • แชทรวมและแชทส่วนตัว</p>
+          <p class="text-[11px] text-zinc-300/80">พื้นที่พูดคุย • 1 เครื่องต่อ 1 การเข้าใช้งาน</p>
         </div>
       </div>
 
@@ -138,7 +138,7 @@
           <div class="absolute right-4 bottom-4 left-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <span class="rounded-md bg-black/65 px-2.5 py-1 text-[11px] font-medium text-amber-300 backdrop-blur-sm">
-                ต้องตั้งชื่อเล่นก่อนเข้าใช้งาน
+                1 เครื่องเข้าได้ต่อ 1 ชื่อเล่น
               </span>
               <h2 class="font-display mt-1.5 text-xl font-bold text-white sm:text-2xl">สิ่งผิดกฎหมาย</h2>
             </div>
@@ -165,11 +165,11 @@
               type="text"
               maxlength="16"
               autocomplete="off"
-              placeholder="เช่น ต้นกล้า, มิว, พีท99, ก้อง_TH"
+              placeholder="พิมพ์ชื่อเล่นของคุณ (ยาว 2–16 ตัวอักษร)"
               class="w-full rounded-xl border border-white/15 bg-zinc-950/80 px-4 py-3 text-sm text-white placeholder-zinc-500 transition focus:border-amber-400 focus:outline-none"
             />
             <p class="mt-1.5 text-xs text-zinc-400">
-              ใช้ตัวอักษรไทย อังกฤษ ตัวเลข หรือขีดล่าง ยาว 2–16 ตัวอักษร และต้องเป็นชื่อเล่นที่มีความหมาย (ห้ามกดอักขระซ้ำ ๆ หรือพิมพ์มั่ว)
+              ใช้ตัวอักษรไทย อังกฤษ ตัวเลข หรือขีดล่าง ยาว 2–16 ตัวอักษร (ห้ามเว้นวรรค)
             </p>
             <p id="nicknameError" class="mt-1.5 hidden text-xs font-medium text-rose-400"></p>
           </div>
@@ -190,6 +190,7 @@
           </div>
 
           <button
+            id="confirmEntryBtn"
             type="submit"
             class="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-3.5 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:brightness-110 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
@@ -236,9 +237,9 @@
           </div>
 
           <div class="mt-5 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-xs text-zinc-300">
-            <div class="font-semibold text-amber-200">สิทธิ์ไมค์และกล้อง</div>
+            <div class="font-semibold text-amber-200">กฎ 1 เครื่องต่อ 1 การเข้าใช้งาน</div>
             <p class="mt-1 leading-relaxed text-zinc-400">
-              เมื่อกด <strong class="text-emerald-300">โทรคุย</strong> หรือ <strong class="text-sky-300">เปิดกล้อง</strong> ให้กด <strong class="text-white">อนุญาต (Allow)</strong> บนหน้าต่างเบราว์เซอร์
+              เครื่องนี้ผูกกับชื่อเล่นของคุณแล้ว หากต้องการเปลี่ยนชื่อหรือให้เครื่องอื่นใช้ชื่อนี้ ต้องกด <strong class="text-rose-300">ออกจากห้อง</strong> ก่อน
             </p>
             <button
               id="requestMediaPermBtn"
@@ -492,6 +493,7 @@
       onValue,
       onChildAdded,
       set,
+      get,
       remove,
       onDisconnect
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -512,23 +514,44 @@
 
     const EXPECTED_CODE = ['5', '5', '5'].join('');
     const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
+    const DEVICE_STORAGE_KEY = 'illegal_room_device_id_v1';
+    const SESSION_STORAGE_KEY = 'illegal_room_session_v1';
 
-    const GIBBERISH_PATTERNS = [
-      /^(.)\1+$/i,
-      /^(qwerty|asdf|zxcv|qazwsx|1234|12345|123456|0000|9999|test|admin|bot|null|undefined)$/i,
-      /(.)\1{2,}/i,
-    ];
+    function getOrCreateDeviceId() {
+      try {
+        let existing = localStorage.getItem(DEVICE_STORAGE_KEY);
+        if (existing && existing.length >= 8) return existing;
+        const generated = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem(DEVICE_STORAGE_KEY, generated);
+        return generated;
+      } catch (e) {
+        return `dev_fallback_${Date.now().toString(36)}`;
+      }
+    }
 
-    const COMMON_THAI_TOKENS = [
-      'พี่', 'น้อง', 'คน', 'เด็ก', 'หนุ่ม', 'สาว', 'นาย', 'คุณ', 'เจ้า', 'เสือ', 'หมา', 'แมว', 'หมี', 'สิงห์',
-      'มังกร', 'นก', 'ปลา', 'ดาว', 'ฟ้า', 'เมฆ', 'ลม', 'ไฟ', 'น้ำ', 'ดิน', 'หิน', 'ทอง', 'เงิน', 'เพชร',
-      'ดำ', 'ขาว', 'แดง', 'ฟ้า', 'เขียว', 'เทา', 'ม่วง', 'ส้ม', 'ทอง', 'แสง', 'เงา', 'คืน', 'วัน', 'เช้า',
-      'เย็น', 'ดึก', 'มืด', 'เร็ว', 'ไว', 'แรง', 'นิ่ง', 'ซ่า', 'กวน', 'แสบ', 'โหด', 'ดุ', 'ใจ', 'รัก',
-      'เก่ง', 'เทพ', 'เซียน', 'บอส', 'หัวหน้า', 'โปร', 'สาย', 'ตัว', 'แก๊ง', 'ทีม', 'เพื่อน', 'มิตร',
-      'ต้น', 'กล้า', 'ก้อง', 'ภพ', 'ปอนด์', 'ปิง', 'ป๊อป', 'มิว', 'มายด์', 'มิน', 'แนน', 'นัท', 'นนท์',
-      'เนส', 'บีม', 'เบียร์', 'แบงค์', 'บูม', 'พีท', 'พลอย', 'พาย', 'ฟลุค', 'เฟิร์น', 'โฟกัส', 'อาร์ม',
-      'ไอซ์', 'เอิร์ธ', 'เอ็ม', 'โอ๊ต', 'โอม', 'แจ็ค', 'เจมส์', 'จิม', 'โจ', 'คิว', 'เค', 'เอส', 'เอ็กซ์',
-    ];
+    function saveLocalSession(nick, deviceId) {
+      try {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ nickname: nick, deviceId }));
+      } catch (e) {}
+    }
+
+    function clearLocalSession() {
+      try {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function readLocalSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const DEVICE_ID = getOrCreateDeviceId();
 
     const state = {
       nickname: '',
@@ -566,6 +589,7 @@
     const roomPasscodeInput = document.getElementById('roomPasscodeInput');
     const nicknameError = document.getElementById('nicknameError');
     const passcodeError = document.getElementById('passcodeError');
+    const confirmEntryBtn = document.getElementById('confirmEntryBtn');
 
     const directSiteLink = document.getElementById('directSiteLink');
     const entryLinkText = document.getElementById('entryLinkText');
@@ -710,44 +734,7 @@
       if (!/^[a-zA-Z0-9_\u0E00-\u0E7F]+$/.test(nick)) {
         return { ok: false, reason: 'ใช้ได้เฉพาะตัวอักษรไทย อังกฤษ ตัวเลข และ _' };
       }
-      for (const pat of GIBBERISH_PATTERNS) {
-        if (pat.test(nick)) {
-          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่อ่านออก ไม่ใช่การพิมพ์ซ้ำหรือพิมพ์มั่ว' };
-        }
-      }
-
-      const lower = nick.toLowerCase();
-      const hasThai = /[\u0E00-\u0E7F]/.test(nick);
-      const hasLatin = /[a-zA-Z]/.test(nick);
-      const hasNumber = /[0-9]/.test(nick);
-
-      if (hasThai) {
-        if (/[\u0E47-\u0E4E]{2,}/.test(nick)) {
-          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นภาษาไทยให้ถูกต้อง' };
-        }
-        const matchedToken = COMMON_THAI_TOKENS.some((tok) => lower.includes(tok.toLowerCase()));
-        const thaiLetters = (nick.match(/[\u0E01-\u0E2E]/g) || []).length;
-        if (!matchedToken && thaiLetters < 2) {
-          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่ชัดเจนขึ้น' };
-        }
-        return { ok: true, value: nick };
-      }
-
-      if (hasLatin) {
-        const lettersOnly = (lower.match(/[a-z]/g) || []).join('');
-        if (lettersOnly.length < 2 && !hasNumber) {
-          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นอย่างน้อย 2 ตัวอักษร' };
-        }
-        if (lettersOnly.length >= 4 && !/[aeiou]/.test(lettersOnly)) {
-          return { ok: false, reason: 'รูปแบบชื่อเล่นดูเหมือนการกดแป้นพิมพ์สุ่ม กรุณาตั้งชื่อเล่นใหม่' };
-        }
-        if (/[bcdfghjklmnpqrstvwxyz]{5,}/i.test(lettersOnly)) {
-          return { ok: false, reason: 'รูปแบบชื่อเล่นดูเหมือนการพิมพ์มั่ว กรุณาตั้งชื่อเล่นใหม่' };
-        }
-        return { ok: true, value: nick };
-      }
-
-      return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่มีตัวอักษรด้วย' };
+      return { ok: true, value: nick };
     }
 
     function sanitizeMemberKey(nick) {
@@ -759,25 +746,58 @@
       return `dm_${pair[0]}__${pair[1]}`;
     }
 
-    async function registerMemberInFirebase(nick) {
+    async function claimSingleDeviceSlot(nick) {
       const clean = String(nick || '').trim();
       const key = sanitizeMemberKey(clean);
-      if (!clean || !key) return;
+      if (!clean || !key) return { ok: false, reason: 'ชื่อเล่นไม่ถูกต้อง' };
+
       const memberRef = ref(db, `illegal_room/members/${key}`);
+      const snap = await get(memberRef);
+      if (snap.exists()) {
+        const existing = snap.val() || {};
+        if (existing.deviceId && existing.deviceId !== DEVICE_ID) {
+          return {
+            ok: false,
+            reason: `ชื่อ "${clean}" กำลังถูกใช้งานอยู่บนเครื่องอื่น (1 เครื่องต่อ 1 การเข้าใช้งาน)`,
+          };
+        }
+      }
+
+      const allSnap = await get(ref(db, 'illegal_room/members'));
+      if (allSnap.exists()) {
+        const allMembers = allSnap.val() || {};
+        for (const [mKey, mObj] of Object.entries(allMembers)) {
+          if (mObj && mObj.deviceId === DEVICE_ID && mKey !== key) {
+            await remove(ref(db, `illegal_room/members/${mKey}`));
+          }
+        }
+      }
+
       await set(memberRef, {
         name: clean,
+        deviceId: DEVICE_ID,
         joinedAt: Date.now(),
       });
       try {
         await onDisconnect(memberRef).remove();
       } catch (e) {}
+
+      saveLocalSession(clean, DEVICE_ID);
+      return { ok: true, value: clean };
     }
 
     async function removeMemberFromFirebase(nick) {
       const key = sanitizeMemberKey(nick);
       if (!key) return;
       try {
-        await remove(ref(db, `illegal_room/members/${key}`));
+        const memberRef = ref(db, `illegal_room/members/${key}`);
+        const snap = await get(memberRef);
+        if (snap.exists()) {
+          const val = snap.val() || {};
+          if (!val.deviceId || val.deviceId === DEVICE_ID) {
+            await remove(memberRef);
+          }
+        }
       } catch (e) {}
     }
 
@@ -861,12 +881,12 @@
       memberCountBadge.textContent = `${state.members.length} คน`;
 
       nickSuggestions.innerHTML = state.members
-        .filter((m) => m.toLowerCase() !== state.nickname.toLowerCase())
-        .map((m) => `<option value="${escapeHTML(m)}"></option>`)
+        .filter((m) => m.name.toLowerCase() !== state.nickname.toLowerCase())
+        .map((m) => `<option value="${escapeHTML(m.name)}"></option>`)
         .join('');
 
       const otherMembers = state.members.filter(
-        (m) => m.toLowerCase() !== state.nickname.toLowerCase()
+        (m) => m.name.toLowerCase() !== state.nickname.toLowerCase()
       );
 
       if (!otherMembers.length) {
@@ -880,7 +900,8 @@
 
       const currentTarget = recipientInput.value.trim().toLowerCase();
 
-      memberList.innerHTML = otherMembers.map((nick) => {
+      memberList.innerHTML = otherMembers.map((m) => {
+        const nick = m.name;
         const isSelected = currentTarget === nick.toLowerCase();
         return `
           <li>
@@ -1345,13 +1366,13 @@
       let target = recipientInput.value.trim();
       if (!target) {
         const firstOther = state.members.find(
-          (m) => m.toLowerCase() !== state.nickname.toLowerCase()
+          (m) => m.name.toLowerCase() !== state.nickname.toLowerCase()
         );
         if (!firstOther) {
           showToast('ยังไม่มีผู้ใช้อื่นในห้องให้โทรหา', true);
           return;
         }
-        target = firstOther;
+        target = firstOther.name;
         selectPrivateRoomAndFocus(target);
       }
 
@@ -1562,12 +1583,62 @@
       }
     }
 
+    async function tryRestoreSavedSession() {
+      const saved = readLocalSession();
+      if (!saved || !saved.nickname || saved.deviceId !== DEVICE_ID) return;
+      const check = validateNickname(saved.nickname);
+      if (!check.ok) return;
+
+      const key = sanitizeMemberKey(check.value);
+      const snap = await get(ref(db, `illegal_room/members/${key}`));
+      if (!snap.exists()) return;
+      const memberData = snap.val() || {};
+      if (memberData.deviceId && memberData.deviceId !== DEVICE_ID) return;
+
+      state.nickname = check.value;
+      state.unlocked = true;
+      await registerMemberInFirebaseIfNeeded(check.value);
+      applyWorkspaceVisibility();
+    }
+
+    async function registerMemberInFirebaseIfNeeded(nick) {
+      const key = sanitizeMemberKey(nick);
+      if (!key) return;
+      const memberRef = ref(db, `illegal_room/members/${key}`);
+      await set(memberRef, {
+        name: nick,
+        deviceId: DEVICE_ID,
+        joinedAt: Date.now(),
+      });
+      try {
+        await onDisconnect(memberRef).remove();
+      } catch (e) {}
+    }
+
     function startRealtimeListeners() {
-      onValue(ref(db, 'illegal_room/members'), (snapshot) => {
+      onValue(ref(db, 'illegal_room/members'), async (snapshot) => {
         const val = snapshot.val() || {};
-        state.members = Object.values(val)
-          .map((item) => item && item.name ? String(item.name).trim() : '')
-          .filter(Boolean);
+        state.members = Object.entries(val)
+          .map(([key, item]) => ({
+            key,
+            name: item && item.name ? String(item.name).trim() : '',
+            deviceId: item && item.deviceId ? String(item.deviceId) : '',
+          }))
+          .filter((item) => Boolean(item.name));
+
+        if (state.unlocked && state.nickname) {
+          const myKey = sanitizeMemberKey(state.nickname);
+          const myEntry = state.members.find((m) => m.key === myKey);
+          if (myEntry && myEntry.deviceId && myEntry.deviceId !== DEVICE_ID) {
+            state.unlocked = false;
+            state.nickname = '';
+            clearLocalSession();
+            applyWorkspaceVisibility();
+            showToast('ชื่อเล่นนี้ถูกเข้าใช้งานจากเครื่องอื่นแล้ว', true);
+            return;
+          }
+        }
+
         renderMembers();
       });
 
@@ -1606,15 +1677,31 @@
 
       if (hasError) return;
 
-      state.nickname = nickCheck.value;
-      state.unlocked = true;
+      confirmEntryBtn.disabled = true;
+      confirmEntryBtn.textContent = 'กำลังตรวจสอบเครื่อง...';
 
-      await registerMemberInFirebase(state.nickname);
-      applyWorkspaceVisibility();
-      showToast(`ยินดีต้อนรับ ${state.nickname}`);
-      setTimeout(() => {
-        chatInput.focus();
-      }, 40);
+      try {
+        const claim = await claimSingleDeviceSlot(nickCheck.value);
+        if (!claim.ok) {
+          nicknameError.textContent = claim.reason;
+          nicknameError.classList.remove('hidden');
+          return;
+        }
+
+        state.nickname = claim.value;
+        state.unlocked = true;
+        applyWorkspaceVisibility();
+        showToast(`ยินดีต้อนรับ ${state.nickname} (ผูกกับเครื่องนี้แล้ว)`);
+        setTimeout(() => {
+          chatInput.focus();
+        }, 40);
+      } catch (err) {
+        nicknameError.textContent = 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง';
+        nicknameError.classList.remove('hidden');
+      } finally {
+        confirmEntryBtn.disabled = false;
+        confirmEntryBtn.textContent = 'ยืนยันชื่อเล่นและเข้าห้องแชท';
+      }
     });
 
     selectPublicChatBtn.addEventListener('click', selectPublicRoomAndFocus);
@@ -1671,6 +1758,7 @@
       await cleanupCallMedia(true);
       state.unlocked = false;
       state.nickname = '';
+      clearLocalSession();
       if (prevNick) {
         await removeMemberFromFirebase(prevNick);
       }
@@ -1690,6 +1778,7 @@
 
     initSiteLinks();
     startRealtimeListeners();
+    await tryRestoreSavedSession();
     applyWorkspaceVisibility();
   </script>
 </body>
