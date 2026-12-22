@@ -553,6 +553,7 @@
     let activeCallRoomId = '';
     let activeCallVideoEnabled = false;
     let callEstablished = false;
+    let callStartTime = 0;
     let micMuted = false;
     let pendingIncomingCall = null;
     let callSignalUnsubs = [];
@@ -1181,6 +1182,7 @@
       activeCallRoomId = '';
       activeCallVideoEnabled = false;
       callEstablished = false;
+      callStartTime = 0;
       micMuted = false;
       pendingIncomingCall = null;
       toggleMicBtn.textContent = 'ปิดไมค์';
@@ -1250,10 +1252,6 @@
           callStatusText.textContent = activeCallVideoEnabled
             ? `กำลังเปิดกล้องคุยกับ ${activeCallPeer}`
             : `กำลังโทรคุยกับ ${activeCallPeer}`;
-        } else if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
-          if (callEstablished && activeCallRoomId === roomId) {
-            await cleanupCallMedia(false, 'วางสายแล้ว');
-          }
         }
       };
 
@@ -1289,12 +1287,17 @@
         const val = snap.val();
         if (activeCallRoomId !== roomId) return;
 
-        if (!val || val.ended) {
+        if (val && val.ended) {
           await cleanupCallMedia(false, 'วางสายแล้ว');
           return;
         }
 
-        if (isCaller && val.answer && peerConnection && !peerConnection.currentRemoteDescription) {
+        if (!val && callEstablished && Date.now() - callStartTime > 3000) {
+          await cleanupCallMedia(false, 'วางสายแล้ว');
+          return;
+        }
+
+        if (isCaller && val && val.answer && peerConnection && !peerConnection.currentRemoteDescription) {
           try {
             await peerConnection.setRemoteDescription(new RTCSessionDescription(val.answer));
             await flushRemoteCandidates(peerConnection);
@@ -1379,6 +1382,7 @@
       activeCallPeer = target;
       activeCallRoomId = roomId;
       callEstablished = false;
+      callStartTime = Date.now();
       micMuted = false;
       toggleMicBtn.textContent = 'ปิดไมค์';
 
@@ -1416,13 +1420,12 @@
       onValue(ref(db, 'illegal_room/calls'), (snapshot) => {
         if (!state.unlocked || !state.nickname) return;
         const val = snapshot.val() || {};
-        const me = state.nickname.toLowerCase();
+        const myKey = sanitizeMemberKey(state.nickname);
 
         const incomingEntry = Object.entries(val).find(([roomId, callObj]) => {
           if (!callObj || !callObj.offer || callObj.answer || callObj.ended) return false;
           const calleeKey = sanitizeMemberKey(callObj.callee);
           const callerKey = sanitizeMemberKey(callObj.caller);
-          const myKey = sanitizeMemberKey(state.nickname);
           const expectedRoom = buildDmRoomId(state.nickname, callObj.caller || '');
           return (
             (calleeKey === myKey || roomId === expectedRoom) &&
@@ -1468,6 +1471,7 @@
       activeCallPeer = callInfo.caller;
       activeCallRoomId = callInfo.roomId;
       callEstablished = true;
+      callStartTime = Date.now();
       micMuted = false;
       toggleMicBtn.textContent = 'ปิดไมค์';
 
