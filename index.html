@@ -204,7 +204,6 @@
     <!-- พื้นที่ห้องแชทหลัก -->
     <section id="chatWorkspaceSection" class="hidden">
       <div class="grid gap-5 lg:grid-cols-12">
-        <!-- แถบด้านข้าง: ปุ่มเลือกแชทรวมชัดเจน + รายชื่อแชทส่วนตัว -->
         <aside class="glass-card flex flex-col justify-between rounded-3xl p-5 lg:col-span-4">
           <div>
             <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
@@ -240,14 +239,20 @@
           </div>
 
           <div class="mt-5 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-xs text-zinc-300">
-            <div class="font-semibold text-amber-200">วิธีใช้งาน</div>
+            <div class="font-semibold text-amber-200">สิทธิ์ไมค์และกล้อง</div>
             <p class="mt-1 leading-relaxed text-zinc-400">
-              กด <strong class="text-zinc-200">แชทรวม</strong> เพื่อกลับไปคุยรวมได้ตลอด หรือแตะชื่อคนที่ต้องการคุยด้วยเพื่อเข้า <strong class="text-amber-300">แชทส่วนตัว</strong> พร้อมโทรคุยและเปิดกล้องสดได้ทันที
+              เมื่อกด <strong class="text-emerald-300">โทรคุย</strong> หรือ <strong class="text-sky-300">เปิดกล้อง</strong> เบราว์เซอร์จะเด้งให้กด <strong class="text-white">อนุญาต (Allow)</strong> และสามารถเตรียมสิทธิ์ล่วงหน้าได้ด้วยปุ่มด้านล่าง
             </p>
+            <button
+              id="requestMediaPermBtn"
+              type="button"
+              class="mt-2.5 w-full rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+            >
+              ขออนุญาตใช้ไมค์และกล้องล่วงหน้า
+            </button>
           </div>
         </aside>
 
-        <!-- หน้าต่างสนทนา -->
         <div class="glass-card flex min-h-[540px] flex-col justify-between rounded-3xl p-4 sm:p-6 lg:col-span-8">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
             <div class="flex flex-wrap items-center gap-2">
@@ -265,7 +270,6 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <!-- ปุ่มโทรคุยและเปิดกล้อง: ใช้งานได้เมื่ออยู่ในแชทส่วนตัว -->
               <button
                 id="voiceCallBtn"
                 type="button"
@@ -456,11 +460,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    const SESSION_KEYS = {
-      sessionNick: 'illegal_room_session_nick_v2',
-      sessionAuth: 'illegal_room_session_auth_v2',
-    };
-
     const EXPECTED_CODE = ['5', '5', '5'].join('');
     const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
 
@@ -488,7 +487,6 @@
       members: [],
     };
 
-    // ตัวแปรสำหรับ WebRTC โทรคุยและเปิดกล้องระหว่างแชทส่วนตัว
     const rtcConfig = {
       iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
     };
@@ -524,6 +522,7 @@
     const publicRoomBadge = document.getElementById('publicRoomBadge');
     const headerSwitchPublicBtn = document.getElementById('headerSwitchPublicBtn');
     const nickSuggestions = document.getElementById('nickSuggestions');
+    const requestMediaPermBtn = document.getElementById('requestMediaPermBtn');
 
     const voiceCallBtn = document.getElementById('voiceCallBtn');
     const videoCallBtn = document.getElementById('videoCallBtn');
@@ -725,11 +724,13 @@
       });
     }
 
+    // แสดงข้อความที่ทุกคนคุยกันไว้ต่อเนื่อง และซ่อนเฉพาะแชทส่วนตัวของคนอื่นที่ไม่ได้เกี่ยวข้องกับเรา
     function isMessageVisibleToCurrentUser(msg) {
       if (!msg || msg.deleted) return false;
       const recipient = String(msg.recipient || '').trim();
       if (!recipient) return true;
-      const me = state.nickname.toLowerCase();
+      const me = String(state.nickname || '').toLowerCase();
+      if (!me) return true;
       const sender = String(msg.sender || '').toLowerCase();
       const to = recipient.toLowerCase();
       return sender === me || to === me;
@@ -741,7 +742,7 @@
 
       if (isPrivate) {
         chatModeHeading.textContent = `แชทส่วนตัวกับ ${target}`;
-        chatModeSubtext.textContent = `คุยส่วนตัวเฉพาะกับ "${target}" • กดปุ่มโทรคุยหรือเปิดกล้องด้านขวาได้`;
+        chatModeSubtext.textContent = `คุยส่วนตัวกับ "${target}" • ประวัติแชททั้งหมดยังคงอยู่ครบ`;
         selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-left text-sm font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:bg-white/5';
         publicRoomBadge.className = 'rounded-lg bg-white/10 px-2.5 py-0.5 text-[11px] text-zinc-400';
         headerSwitchPublicBtn.classList.remove('hidden');
@@ -751,7 +752,7 @@
         videoCallBtn.classList.add('inline-flex');
       } else {
         chatModeHeading.textContent = 'แชทรวม';
-        chatModeSubtext.textContent = 'ข้อความจะส่งถึงทุกคนที่อยู่ในห้องนี้';
+        chatModeSubtext.textContent = 'ประวัติการสนทนาของทุกคนถูกเก็บไว้อย่างต่อเนื่อง';
         selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-amber-400 bg-amber-500/20 px-4 py-3 text-left text-sm font-bold text-amber-100 shadow-md shadow-amber-500/10 transition';
         publicRoomBadge.className = 'rounded-lg bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950';
         headerSwitchPublicBtn.classList.add('hidden');
@@ -769,7 +770,6 @@
       updateChatModeHeader();
       renderMembers();
       renderMessages();
-      // เด้งโฟกัสไปที่ช่องพิมพ์ข้อความถัดไปทันที
       setTimeout(() => {
         chatInput.focus();
       }, 30);
@@ -846,23 +846,13 @@
     function renderMessages() {
       if (!state.unlocked) return;
 
-      const target = recipientInput.value.trim().toLowerCase();
       const me = state.nickname.toLowerCase();
-
-      const visible = state.messages.filter((msg) => {
-        if (!isMessageVisibleToCurrentUser(msg)) return false;
-        const sender = String(msg.sender || '').toLowerCase();
-        const to = String(msg.recipient || '').trim().toLowerCase();
-        if (!target) {
-          return true;
-        }
-        return (sender === me && to === target) || (sender === target && to === me);
-      });
+      const visible = state.messages.filter(isMessageVisibleToCurrentUser);
 
       if (!visible.length) {
         messagesContainer.innerHTML = `
           <div class="flex h-full min-h-[260px] flex-col items-center justify-center text-center text-xs text-zinc-500">
-            <p>${target ? `ยังไม่มีข้อความส่วนตัวกับ ${escapeHTML(recipientInput.value.trim())}` : 'ยังไม่มีข้อความในห้องแชทรวม'}</p>
+            <p>ยังไม่มีข้อความในห้องนี้</p>
             <p class="mt-1 text-[11px] text-zinc-600">พิมพ์ข้อความด้านล่างเพื่อเริ่มสนทนาได้เลย</p>
           </div>
         `;
@@ -936,7 +926,16 @@
       });
     }
 
-    // ระบบโทรคุยและเปิดกล้องสด (WebRTC + Firebase Realtime Database)
+    async function requestPermissionsProactively() {
+      try {
+        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        tempStream.getTracks().forEach((t) => t.stop());
+        showToast('อนุญาตสิทธิ์ไมโครโฟนและกล้องเรียบร้อยแล้ว');
+      } catch (err) {
+        showToast('กรุณากดอนุญาต (Allow) บนหน้าต่างของเบราว์เซอร์เพื่อใช้งานไมค์และกล้อง', true);
+      }
+    }
+
     function clearCallListeners() {
       callSignalUnsubs.forEach((fn) => {
         try {
@@ -1065,7 +1064,7 @@
           video: withVideo,
         });
       } catch (err) {
-        showToast('ไม่สามารถเข้าถึงไมโครโฟนหรือกล้องได้ กรุณาอนุญาตสิทธิ์ในเบราว์เซอร์', true);
+        showToast('กรุณากด "อนุญาต" บนหน้าต่างเบราว์เซอร์เพื่อใช้ไมค์และกล้อง', true);
         return;
       }
 
@@ -1139,7 +1138,7 @@
           video: Boolean(callInfo.withVideo),
         });
       } catch (err) {
-        showToast('ไม่สามารถเปิดไมค์หรือกล้องเพื่อรับสายได้', true);
+        showToast('กรุณากด "อนุญาต" บนหน้าต่างเบราว์เซอร์เพื่อรับสาย', true);
         return;
       }
 
@@ -1213,6 +1212,7 @@
       showToast('วางสายแล้ว');
     });
 
+    requestMediaPermBtn.addEventListener('click', requestPermissionsProactively);
     voiceCallBtn.addEventListener('click', () => startPrivateCall(false));
     videoCallBtn.addEventListener('click', () => startPrivateCall(true));
 
@@ -1283,11 +1283,6 @@
       state.nickname = nickCheck.value;
       state.unlocked = true;
 
-      try {
-        sessionStorage.setItem(SESSION_KEYS.sessionNick, state.nickname);
-        sessionStorage.setItem(SESSION_KEYS.sessionAuth, '1');
-      } catch (err) {}
-
       await registerMemberInFirebase(state.nickname);
       applyWorkspaceVisibility();
       showToast(`ยินดีต้อนรับ ${state.nickname}`);
@@ -1349,13 +1344,10 @@
       await cleanupCallMedia(true);
       state.unlocked = false;
       state.nickname = '';
-      try {
-        sessionStorage.removeItem(SESSION_KEYS.sessionAuth);
-        sessionStorage.removeItem(SESSION_KEYS.sessionNick);
-      } catch (err) {}
       if (prevNick) {
         await removeMemberFromFirebase(prevNick);
       }
+      nicknameInput.value = '';
       roomPasscodeInput.value = '';
       applyWorkspaceVisibility();
       showToast('ออกจากห้องแชทแล้ว');
@@ -1371,17 +1363,6 @@
 
     initSiteLinks();
     startRealtimeListeners();
-
-    try {
-      const savedNick = sessionStorage.getItem(SESSION_KEYS.sessionNick) || '';
-      const savedAuth = sessionStorage.getItem(SESSION_KEYS.sessionAuth) === '1';
-      if (savedAuth && savedNick && validateNickname(savedNick).ok) {
-        state.nickname = savedNick;
-        state.unlocked = true;
-        registerMemberInFirebase(state.nickname);
-      }
-    } catch (err) {}
-
     applyWorkspaceVisibility();
   </script>
 </body>
