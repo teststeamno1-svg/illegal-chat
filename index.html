@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>สิ่งผิดกฎหมาย — ห้องแชทส่วนตัวและแชทรวม</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,34 +21,45 @@
     };
   </script>
   <style>
-    body {
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
       font-family: "Noto Sans Thai", sans-serif;
       background-color: #07080b;
       color: #f4f4f5;
-      min-height: 100vh;
+      min-height: 100dvh;
       overflow-x: hidden;
+      touch-action: manipulation;
     }
 
     .bg-photo-layer {
       background-image: url("d4f515e5-c322-4bfa-a70c-b97dc078ed88.jpg");
       background-size: cover;
       background-position: center;
-      background-attachment: fixed;
+      background-attachment: scroll;
+    }
+
+    @media (min-width: 768px) {
+      .bg-photo-layer {
+        background-attachment: fixed;
+      }
     }
 
     .glass-dark {
-      background: linear-gradient(155deg, rgba(16, 17, 22, 0.84), rgba(9, 10, 14, 0.92));
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: linear-gradient(155deg, rgba(16, 17, 22, 0.88), rgba(9, 10, 14, 0.95));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.12);
     }
 
     .glass-card {
-      background: linear-gradient(160deg, rgba(20, 21, 28, 0.86), rgba(10, 11, 15, 0.94));
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: linear-gradient(160deg, rgba(20, 21, 28, 0.9), rgba(10, 11, 15, 0.96));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
     }
 
     @keyframes toastPop {
@@ -61,8 +72,8 @@
     }
 
     ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
     }
     ::-webkit-scrollbar-track {
       background: rgba(10, 11, 15, 0.6);
@@ -77,9 +88,9 @@
   <div class="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-black/75 via-black/70 to-black/85" aria-hidden="true"></div>
 
   <header class="glass-dark sticky top-0 z-30 border-b border-white/10">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-      <div class="flex items-center gap-3">
-        <div class="h-10 w-10 overflow-hidden rounded-xl border border-white/20 bg-zinc-900">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
+      <div class="flex items-center gap-2.5">
+        <div class="h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-zinc-900 sm:h-10 sm:w-10">
           <img
             src="d4f515e5-c322-4bfa-a70c-b97dc078ed88.jpg"
             alt="สิ่งผิดกฎหมาย"
@@ -88,35 +99,27 @@
           />
         </div>
         <div>
-          <h1 class="font-display text-base font-bold tracking-wide text-white sm:text-lg">สิ่งผิดกฎหมาย</h1>
-          <p class="text-[11px] text-zinc-300/80">พื้นที่พูดคุย • แชทรวมและแชทส่วนตัว</p>
+          <h1 class="font-display text-sm font-bold tracking-wide text-white sm:text-lg">สิ่งผิดกฎหมาย</h1>
+          <p class="text-[10px] text-zinc-300/80 sm:text-[11px]">พื้นที่พูดคุย • แชทรวมและแชทส่วนตัว</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <a
-          id="directSiteLink"
-          href="#"
-          class="hidden items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20 sm:inline-flex"
-          title="ลิงก์เข้าใช้งานหน้าเว็บนี้"
-        >
-          <span>ลิงก์เข้าเว็บ</span>
-        </a>
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <button
           id="copySiteLinkBtn"
           type="button"
-          class="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200"
+          class="rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-zinc-200 active:bg-white/20 sm:px-3"
         >
           คัดลอกลิงก์
         </button>
-        <div id="activeUserPill" class="hidden items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200">
+        <div id="activeUserPill" class="hidden items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-2.5 py-1.5 text-xs text-amber-200">
           <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-          <span>ชื่อเล่น: <strong id="currentNickLabel" class="font-semibold text-white"></strong></span>
+          <span><strong id="currentNickLabel" class="font-semibold text-white"></strong></span>
         </div>
         <button
           id="leaveRoomBtn"
           type="button"
-          class="hidden rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20"
+          class="hidden rounded-xl border border-rose-400/40 bg-rose-500/15 px-2.5 py-1.5 text-xs font-semibold text-rose-200 active:bg-rose-500/30"
         >
           ออกจากห้อง
         </button>
@@ -124,10 +127,10 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-    <section id="entryGateSection" class="mx-auto max-w-3xl">
+  <main class="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-8">
+    <section id="entryGateSection" class="mx-auto max-w-xl">
       <div class="glass-card overflow-hidden rounded-3xl">
-        <div class="relative h-44 w-full overflow-hidden border-b border-white/10 sm:h-52">
+        <div class="relative h-36 w-full overflow-hidden border-b border-white/10 sm:h-48">
           <img
             src="d4f515e5-c322-4bfa-a70c-b97dc078ed88.jpg"
             alt="ภาพหน้าปกสิ่งผิดกฎหมาย"
@@ -135,27 +138,24 @@
             class="h-full w-full object-cover object-center"
           />
           <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
-          <div class="absolute right-4 bottom-4 left-4 flex flex-wrap items-end justify-between gap-2">
+          <div class="absolute right-3 bottom-3 left-3 flex flex-wrap items-end justify-between gap-2 sm:right-4 sm:bottom-4 sm:left-4">
             <div>
-              <span class="rounded-md bg-black/65 px-2.5 py-1 text-[11px] font-medium text-amber-300 backdrop-blur-sm">
-                ต้องตั้งชื่อเล่นก่อนเข้าใช้งาน
+              <span class="rounded-md bg-black/70 px-2 py-0.5 text-[10px] font-medium text-amber-300 sm:text-[11px]">
+                ห้ามตั้งชื่อซ้ำกับคนออนไลน์
               </span>
-              <h2 class="font-display mt-1.5 text-xl font-bold text-white sm:text-2xl">สิ่งผิดกฎหมาย</h2>
+              <h2 class="font-display mt-1 text-lg font-bold text-white sm:text-2xl">สิ่งผิดกฎหมาย</h2>
             </div>
-            <div class="flex items-center gap-2 rounded-xl border border-white/15 bg-black/65 px-3 py-1.5 text-xs text-zinc-200 backdrop-blur-sm">
-              <span id="entryLinkText" class="max-w-[180px] truncate sm:max-w-[240px]"></span>
-              <button
-                id="copyGateLinkBtn"
-                type="button"
-                class="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-zinc-950 transition hover:bg-amber-300"
-              >
-                คัดลอก
-              </button>
-            </div>
+            <button
+              id="copyGateLinkBtn"
+              type="button"
+              class="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-zinc-950 active:bg-amber-300"
+            >
+              คัดลอกลิงก์
+            </button>
           </div>
         </div>
 
-        <form id="entryForm" novalidate class="space-y-5 p-6 sm:p-8">
+        <form id="entryForm" novalidate class="space-y-4 p-4 sm:space-y-5 sm:p-7">
           <div>
             <label for="nicknameInput" class="mb-1.5 block text-sm font-semibold text-zinc-100">
               ตั้งชื่อเล่นของคุณ
@@ -165,13 +165,16 @@
               type="text"
               maxlength="16"
               autocomplete="off"
-              placeholder="พิมพ์ชื่อเล่นของคุณ (ยาว 2–16 ตัวอักษร)"
-              class="w-full rounded-xl border border-white/15 bg-zinc-950/80 px-4 py-3 text-sm text-white placeholder-zinc-500 transition focus:border-amber-400 focus:outline-none"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="พิมพ์ชื่อเล่น (ยาว 2–16 ตัวอักษร ห้ามซ้ำ)"
+              class="w-full rounded-xl border border-white/15 bg-zinc-950/90 px-4 py-3 text-base text-white placeholder-zinc-500 focus:border-amber-400 focus:outline-none"
             />
-            <p class="mt-1.5 text-xs text-zinc-400">
-              ใช้ตัวอักษรไทย อังกฤษ ตัวเลข หรือขีดล่าง ยาว 2–16 ตัวอักษร (ห้ามเว้นวรรค)
+            <p class="mt-1 text-xs text-zinc-400">
+              ไทย อังกฤษ ตัวเลข หรือ _ ยาว 2–16 ตัวอักษร (ห้ามเว้นวรรคและห้ามซ้ำกับผู้ที่ออนไลน์อยู่)
             </p>
-            <p id="nicknameError" class="mt-1.5 hidden text-xs font-medium text-rose-400"></p>
+            <p id="nicknameError" class="mt-1.5 hidden text-xs font-semibold text-rose-400"></p>
           </div>
 
           <div>
@@ -184,15 +187,15 @@
               inputmode="numeric"
               autocomplete="off"
               placeholder="กรอกรหัสผ่านเข้าห้อง"
-              class="w-full rounded-xl border border-white/15 bg-zinc-950/80 px-4 py-3 text-sm tracking-widest text-white placeholder-zinc-500 transition focus:border-amber-400 focus:outline-none"
+              class="w-full rounded-xl border border-white/15 bg-zinc-950/90 px-4 py-3 text-base tracking-widest text-white placeholder-zinc-500 focus:border-amber-400 focus:outline-none"
             />
-            <p id="passcodeError" class="mt-1.5 hidden text-xs font-medium text-rose-400"></p>
+            <p id="passcodeError" class="mt-1.5 hidden text-xs font-semibold text-rose-400"></p>
           </div>
 
           <button
             id="confirmEntryBtn"
             type="submit"
-            class="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-3.5 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 transition hover:brightness-110 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            class="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-5 py-3.5 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/20 active:brightness-110"
           >
             ยืนยันชื่อเล่นและเข้าห้องแชท
           </button>
@@ -201,16 +204,16 @@
     </section>
 
     <section id="chatWorkspaceSection" class="hidden">
-      <div class="grid gap-5 lg:grid-cols-12">
-        <aside class="glass-card flex flex-col justify-between rounded-3xl p-5 lg:col-span-4">
+      <div class="grid gap-4 lg:grid-cols-12 lg:gap-5">
+        <aside class="glass-card flex flex-col justify-between rounded-3xl p-4 sm:p-5 lg:col-span-4">
           <div>
-            <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <h2 class="font-display text-base font-bold text-white">เลือกห้องสนทนา</h2>
-                <p class="text-xs text-zinc-400">กดชื่อเพื่อเข้าแชทส่วนตัวและเด้งพิมพ์ทันที</p>
+                <h2 class="font-display text-sm font-bold text-white sm:text-base">ผู้ใช้ออนไลน์ในเว็บ</h2>
+                <p class="text-[11px] text-zinc-400">แตะชื่อเพื่อเข้าแชทส่วนตัวทันที</p>
               </div>
-              <span id="memberCountBadge" class="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-200">
-                0 คน
+              <span id="memberCountBadge" class="rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-200">
+                1 คน
               </span>
             </div>
 
@@ -218,7 +221,7 @@
               <button
                 id="selectPublicChatBtn"
                 type="button"
-                class="flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm font-bold transition"
+                class="flex w-full items-center justify-between rounded-2xl border px-3.5 py-3 text-left text-sm font-bold transition"
               >
                 <span class="flex items-center gap-2">
                   <span>💬</span>
@@ -228,50 +231,50 @@
               </button>
             </div>
 
-            <div class="mt-4 mb-2 flex items-center justify-between px-1">
-              <span class="text-xs font-semibold text-zinc-300">ผู้ใช้ออนไลน์ในเว็บ</span>
-              <span class="text-[11px] text-emerald-400">ออนไลน์เรียลไทม์</span>
+            <div class="mt-3.5 mb-2 flex items-center justify-between px-1">
+              <span class="text-xs font-semibold text-zinc-300">รายชื่อผู้ใช้ออนไลน์</span>
+              <span class="text-[11px] text-emerald-400">ออนไลน์อยู่</span>
             </div>
 
-            <ul id="memberList" class="max-h-80 space-y-2 overflow-y-auto pr-1"></ul>
+            <ul id="memberList" class="max-h-56 space-y-2 overflow-y-auto pr-1 sm:max-h-80"></ul>
           </div>
 
-          <div class="mt-5 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-xs text-zinc-300">
-            <div class="font-semibold text-amber-200">สิทธิ์ไมค์และกล้อง</div>
+          <div class="mt-4 rounded-2xl border border-white/10 bg-black/50 p-3 text-xs text-zinc-300">
+            <div class="font-semibold text-amber-200">สิทธิ์ไมค์และกล้องบนมือถือ</div>
             <p class="mt-1 leading-relaxed text-zinc-400">
-              เมื่อกด <strong class="text-emerald-300">โทรคุย</strong> หรือ <strong class="text-sky-300">เปิดกล้อง</strong> ให้กด <strong class="text-white">อนุญาต (Allow)</strong> บนหน้าต่างเบราว์เซอร์
+              กด <strong class="text-emerald-300">โทรคุย</strong> หรือ <strong class="text-sky-300">เปิดกล้อง</strong> แล้วกด <strong class="text-white">อนุญาต</strong> เมื่อเบราว์เซอร์ถาม
             </p>
             <button
               id="requestMediaPermBtn"
               type="button"
-              class="mt-2.5 w-full rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+              class="mt-2 w-full rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 active:bg-amber-500/30"
             >
-              ขออนุญาตใช้ไมค์และกล้องล่วงหน้า
+              ขออนุญาตใช้ไมค์และกล้อง
             </button>
           </div>
         </aside>
 
-        <div class="glass-card flex min-h-[540px] flex-col justify-between rounded-3xl p-4 sm:p-6 lg:col-span-8">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
+        <div class="glass-card flex min-h-[520px] flex-col justify-between rounded-3xl p-3.5 sm:p-6 lg:col-span-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
             <div class="flex flex-wrap items-center gap-2">
               <button
                 id="headerSwitchPublicBtn"
                 type="button"
-                class="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200"
+                class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-200 active:bg-white/20"
               >
                 ← ช่องรวม
               </button>
               <div>
-                <h2 id="chatModeHeading" class="font-display text-lg font-bold text-white">แชทรวม</h2>
-                <p id="chatModeSubtext" class="text-xs text-zinc-400">ประวัติการสนทนาของทุกคนถูกเก็บไว้อย่างต่อเนื่อง</p>
+                <h2 id="chatModeHeading" class="font-display text-base font-bold text-white sm:text-lg">แชทรวม</h2>
+                <p id="chatModeSubtext" class="text-[11px] text-zinc-400 sm:text-xs">ส่งข้อความได้ทันทีทั้งแชทรวมและแชทส่วนตัว</p>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 id="voiceCallBtn"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+                class="inline-flex items-center gap-1 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 active:bg-emerald-500/30 sm:px-3"
               >
                 <span>📞</span>
                 <span>โทรคุย</span>
@@ -279,7 +282,7 @@
               <button
                 id="videoCallBtn"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+                class="inline-flex items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-200 active:bg-sky-500/30 sm:px-3"
               >
                 <span>📹</span>
                 <span>เปิดกล้อง</span>
@@ -287,19 +290,19 @@
               <button
                 id="clearChatBtn"
                 type="button"
-                class="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-rose-400/45 hover:text-rose-200"
+                class="rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-zinc-300 active:bg-rose-500/20"
               >
-                ล้างข้อความทั้งหมด
+                ล้างแชท
               </button>
             </div>
           </div>
 
           <div
             id="incomingCallBanner"
-            class="mt-3 hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/60 bg-emerald-950/80 px-4 py-3 shadow-lg"
+            class="mt-3 hidden flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/60 bg-emerald-950/90 px-3.5 py-2.5 shadow-lg"
           >
-            <div class="flex items-center gap-2.5 text-xs sm:text-sm">
-              <span class="h-3 w-3 animate-ping rounded-full bg-emerald-400"></span>
+            <div class="flex items-center gap-2 text-xs sm:text-sm">
+              <span class="h-2.5 w-2.5 animate-ping rounded-full bg-emerald-400"></span>
               <div>
                 <span class="font-bold text-emerald-200" id="incomingCallerName"></span>
                 <span class="text-zinc-100" id="incomingCallTypeLabel"> กำลังโทรหาคุณ...</span>
@@ -309,14 +312,14 @@
               <button
                 id="acceptCallBtn"
                 type="button"
-                class="rounded-xl bg-emerald-400 px-4 py-2 text-xs font-bold text-zinc-950 transition hover:bg-emerald-300"
+                class="rounded-xl bg-emerald-400 px-3.5 py-1.5 text-xs font-bold text-zinc-950 active:bg-emerald-300"
               >
                 รับสาย
               </button>
               <button
                 id="declineCallBtn"
                 type="button"
-                class="rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-rose-400"
+                class="rounded-xl bg-rose-500 px-3.5 py-1.5 text-xs font-bold text-white active:bg-rose-400"
               >
                 ปฏิเสธสาย
               </button>
@@ -325,49 +328,49 @@
 
           <div
             id="callStagePanel"
-            class="mt-3 hidden rounded-2xl border border-white/15 bg-zinc-950/95 p-3.5"
+            class="mt-3 hidden rounded-2xl border border-white/15 bg-zinc-950/95 p-3"
           >
-            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-xs">
-                <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400"></span>
+                <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
                 <span id="callStatusText" class="font-semibold text-white">กำลังเชื่อมต่อสาย...</span>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <button
                   id="toggleMicBtn"
                   type="button"
-                  class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/20"
+                  class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white"
                 >
                   ปิดไมค์
                 </button>
                 <button
                   id="toggleCamBtn"
                   type="button"
-                  class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/20"
+                  class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white"
                 >
                   เปิด/ปิดกล้อง
                 </button>
                 <button
                   id="hangupCallBtn"
                   type="button"
-                  class="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-400"
+                  class="rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-bold text-white"
                 >
                   วางสาย
                 </button>
               </div>
             </div>
 
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-2.5 sm:grid-cols-2">
               <div class="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black">
                 <video id="remoteVideo" autoplay playsinline class="h-full w-full object-cover"></video>
                 <audio id="remoteAudio" autoplay playsinline></audio>
-                <span class="pointer-events-none absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[11px] text-zinc-200">
+                <span class="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-black/70 px-2 py-0.5 text-[10px] text-zinc-200">
                   อีกฝ่าย
                 </span>
               </div>
               <div class="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black">
                 <video id="localVideo" autoplay playsinline muted class="h-full w-full object-cover"></video>
-                <span class="pointer-events-none absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[11px] text-amber-200">
+                <span class="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-black/70 px-2 py-0.5 text-[10px] text-amber-200">
                   กล้องของคุณ
                 </span>
               </div>
@@ -376,7 +379,7 @@
 
           <div
             id="cameraCaptureModal"
-            class="mt-3 hidden rounded-2xl border border-amber-400/40 bg-zinc-950/95 p-3.5"
+            class="mt-3 hidden rounded-2xl border border-amber-400/40 bg-zinc-950/95 p-3"
           >
             <div class="mb-2 flex items-center justify-between">
               <span class="text-xs font-bold text-amber-200">ถ่ายรูปจากกล้อง</span>
@@ -384,14 +387,14 @@
                 <button
                   id="snapPhotoBtn"
                   type="button"
-                  class="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-300"
+                  class="rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-zinc-950"
                 >
                   ถ่ายและส่งรูป
                 </button>
                 <button
                   id="closeCameraModalBtn"
                   type="button"
-                  class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"
+                  class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white"
                 >
                   ปิดกล้อง
                 </button>
@@ -404,7 +407,7 @@
 
           <div
             id="messagesContainer"
-            class="my-4 flex-1 space-y-2.5 overflow-y-auto rounded-2xl border border-white/10 bg-black/55 p-3.5 sm:p-4"
+            class="my-3 flex-1 space-y-2.5 overflow-y-auto rounded-2xl border border-white/10 bg-black/55 p-3 sm:my-4 sm:p-4"
             aria-live="polite"
           ></div>
 
@@ -415,8 +418,8 @@
             class="hidden"
           />
 
-          <form id="messageForm" class="space-y-2.5 border-t border-white/10 pt-4">
-            <div class="grid gap-3 sm:grid-cols-12">
+          <form id="messageForm" class="space-y-2.5 border-t border-white/10 pt-3 sm:pt-4">
+            <div class="grid gap-2.5 sm:grid-cols-12 sm:gap-3">
               <div class="sm:col-span-4">
                 <label for="recipientInput" class="mb-1 block text-[11px] font-medium text-zinc-400">
                   ส่งถึง (เว้นว่าง = แชทรวม)
@@ -426,46 +429,47 @@
                   type="text"
                   maxlength="16"
                   autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
                   list="nickSuggestions"
                   placeholder="แชทรวม (หรือพิมพ์ชื่อเล่น)"
-                  class="w-full rounded-xl border border-white/15 bg-zinc-950/85 px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:border-amber-400 focus:outline-none sm:text-sm"
+                  class="w-full rounded-xl border border-white/15 bg-zinc-950/90 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-amber-400 focus:outline-none"
                 />
                 <datalist id="nickSuggestions"></datalist>
               </div>
 
               <div class="sm:col-span-8">
                 <label for="chatInput" class="mb-1 block text-[11px] font-medium text-zinc-400">
-                  ข้อความ
+                  พิมพ์ข้อความ
                 </label>
                 <div class="flex items-center gap-1.5 sm:gap-2">
                   <button
                     id="openCameraBtn"
                     type="button"
                     title="ถ่ายรูป"
-                    class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.98]"
+                    class="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 text-sm text-amber-200 active:bg-amber-500/30"
                   >
                     <span>📷</span>
-                    <span class="hidden sm:inline">ถ่ายรูป</span>
                   </button>
                   <button
                     id="openAlbumBtn"
                     type="button"
                     title="เปิดอัลบั้มรูป"
-                    class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-xs font-semibold text-zinc-100 transition hover:border-amber-400/40 hover:bg-white/15 active:scale-[0.98]"
+                    class="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-zinc-100 active:bg-white/20"
                   >
                     <span>🖼️</span>
-                    <span class="hidden sm:inline">อัลบั้ม</span>
                   </button>
                   <input
                     id="chatInput"
                     type="text"
                     autocomplete="off"
-                    placeholder="พิมพ์ข้อความ..."
-                    class="min-w-0 flex-1 rounded-xl border border-white/15 bg-zinc-950/85 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-amber-400 focus:outline-none"
+                    placeholder="พิมพ์ข้อความที่นี่..."
+                    class="h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-zinc-950/90 px-3.5 text-base text-white placeholder-zinc-500 focus:border-amber-400 focus:outline-none"
                   />
                   <button
+                    id="sendChatBtn"
                     type="submit"
-                    class="shrink-0 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-4 py-2.5 text-sm font-bold text-zinc-950 transition hover:brightness-110 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:px-5"
+                    class="h-11 shrink-0 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-4 text-sm font-bold text-zinc-950 active:brightness-110 sm:px-5"
                   >
                     ส่ง
                   </button>
@@ -481,7 +485,7 @@
 
   <div
     id="toastContainer"
-    class="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-sm flex-col gap-2 sm:right-6 sm:bottom-6"
+    class="pointer-events-none fixed right-3 bottom-3 z-50 flex max-w-xs flex-col gap-2 sm:right-6 sm:bottom-6 sm:max-w-sm"
     aria-live="polite"
   ></div>
 
@@ -514,36 +518,28 @@
 
     const EXPECTED_CODE = ['5', '5', '5'].join('');
     const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
-    const ONLINE_TTL_MS = 22 * 1000;
-    const HEARTBEAT_INTERVAL_MS = 5 * 1000;
-    const SESSION_STORAGE_KEY = 'illegal_room_nick_v1';
-    const TAB_ID_KEY = 'illegal_room_tab_id_v1';
-    const LOCAL_MSG_STORAGE_KEY = 'illegal_room_local_msgs_v1';
-    const PRESENCE_STORAGE_KEY = 'illegal_room_presence_v1';
-    const SYNC_CHANNEL_NAME = 'illegal_room_sync_v1';
+    const ONLINE_TTL_MS = 20 * 1000;
+    const HEARTBEAT_INTERVAL_MS = 4 * 1000;
+    const SESSION_STORAGE_KEY = 'illegal_room_nick_v2';
+    const DEVICE_SESSION_KEY = 'illegal_room_device_id_v2';
+    const LOCAL_MSG_STORAGE_KEY = 'illegal_room_local_msgs_v2';
+    const PRESENCE_STORAGE_KEY = 'illegal_room_presence_v2';
+    const SHARED_MSGS_STORAGE_KEY = 'illegal_room_shared_msgs_v2';
 
-    function getTabId() {
+    function getDeviceSessionId() {
       try {
-        let id = sessionStorage.getItem(TAB_ID_KEY);
+        let id = sessionStorage.getItem(DEVICE_SESSION_KEY);
         if (!id) {
-          id = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-          sessionStorage.setItem(TAB_ID_KEY, id);
+          id = `dev_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+          sessionStorage.setItem(DEVICE_SESSION_KEY, id);
         }
         return id;
       } catch (e) {
-        return `tab_${Math.random().toString(36).slice(2, 9)}`;
+        return `dev_${Math.random().toString(36).slice(2, 10)}`;
       }
     }
 
-    const myTabId = getTabId();
-    const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
-
-    function broadcastEvent(type, payload) {
-      if (!syncChannel) return;
-      try {
-        syncChannel.postMessage({ type, payload, tabId: myTabId, sentAt: Date.now() });
-      } catch (e) {}
-    }
+    const mySessionId = getDeviceSessionId();
 
     function saveSavedNick(nick) {
       try {
@@ -565,9 +561,9 @@
       }
     }
 
-    function readLocalMessages() {
+    function readMessagesArrayFromKey(keyName) {
       try {
-        const raw = localStorage.getItem(LOCAL_MSG_STORAGE_KEY);
+        const raw = localStorage.getItem(keyName);
         if (!raw) return [];
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
@@ -576,15 +572,9 @@
       }
     }
 
-    function saveLocalMessages(list) {
+    function writeMessagesArrayToKey(keyName, list) {
       try {
-        localStorage.setItem(LOCAL_MSG_STORAGE_KEY, JSON.stringify(list.slice(-200)));
-      } catch (e) {}
-    }
-
-    function clearLocalMessages() {
-      try {
-        localStorage.removeItem(LOCAL_MSG_STORAGE_KEY);
+        localStorage.setItem(keyName, JSON.stringify(list.slice(-200)));
       } catch (e) {}
     }
 
@@ -609,9 +599,9 @@
       nickname: '',
       unlocked: false,
       firebaseMembers: [],
-      localPresenceMembers: [],
       firebaseMessages: [],
-      localMessages: readLocalMessages(),
+      localMessages: readMessagesArrayFromKey(LOCAL_MSG_STORAGE_KEY),
+      sharedMessages: readMessagesArrayFromKey(SHARED_MSGS_STORAGE_KEY),
       messages: [],
       members: [],
     };
@@ -625,9 +615,9 @@
       const map = readPresenceMap();
       let changed = false;
 
-      Object.entries(map).forEach(([sessionKey, entry]) => {
+      Object.entries(map).forEach(([sid, entry]) => {
         if (!entry || !entry.name || now - Number(entry.lastSeen || 0) > ONLINE_TTL_MS) {
-          delete map[sessionKey];
+          delete map[sid];
           changed = true;
         }
       });
@@ -667,12 +657,22 @@
       state.members = Array.from(byNickKey.values());
     }
 
+    function isNicknameTakenByOthers(nick) {
+      recomputeOnlineMembers();
+      const targetKey = sanitizeMemberKey(nick);
+      const myKey = sanitizeMemberKey(state.nickname);
+      return state.members.some((m) => {
+        const k = sanitizeMemberKey(m);
+        return k === targetKey && (!state.unlocked || k !== myKey);
+      });
+    }
+
     function updateLocalPresence(nick, isOnline = true) {
       const map = readPresenceMap();
       if (!isOnline || !nick) {
-        delete map[myTabId];
+        delete map[mySessionId];
       } else {
-        map[myTabId] = {
+        map[mySessionId] = {
           name: String(nick).trim(),
           lastSeen: Date.now(),
         };
@@ -680,11 +680,13 @@
       writePresenceMap(map);
       recomputeOnlineMembers();
       renderMembers();
-      broadcastEvent('presence_sync', { name: nick, isOnline, ts: Date.now() });
     }
 
     function mergeAllMessages() {
       const map = new Map();
+      state.sharedMessages.forEach((m) => {
+        if (m && m.id) map.set(String(m.id), m);
+      });
       state.localMessages.forEach((m) => {
         if (m && m.id) map.set(String(m.id), m);
       });
@@ -726,8 +728,6 @@
     const nicknameError = document.getElementById('nicknameError');
     const passcodeError = document.getElementById('passcodeError');
 
-    const directSiteLink = document.getElementById('directSiteLink');
-    const entryLinkText = document.getElementById('entryLinkText');
     const copySiteLinkBtn = document.getElementById('copySiteLinkBtn');
     const copyGateLinkBtn = document.getElementById('copyGateLinkBtn');
 
@@ -804,12 +804,6 @@
       return 'https://teststeamno1-svg.github.io/illegal-chat/';
     }
 
-    function initSiteLinks() {
-      const url = getSiteEntryUrl();
-      if (directSiteLink) directSiteLink.href = url;
-      if (entryLinkText) entryLinkText.textContent = url;
-    }
-
     function setChatStatusMsg(msg, isError = false) {
       if (!chatSendStatus) return;
       if (!msg) {
@@ -824,9 +818,9 @@
 
     function showToast(message, isError = false) {
       const el = document.createElement('div');
-      el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-xl sm:text-sm ${
+      el.className = `toast-enter pointer-events-auto flex items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-medium shadow-xl ${
         isError
-          ? 'border-rose-400/50 bg-rose-950/90 text-rose-100'
+          ? 'border-rose-400/50 bg-rose-950/95 text-rose-100'
           : 'border-amber-400/45 bg-zinc-900/95 text-amber-100'
       }`;
       el.innerHTML = `
@@ -962,13 +956,13 @@
       if (isPrivate) {
         chatModeHeading.textContent = `แชทส่วนตัวกับ ${target}`;
         chatModeSubtext.textContent = `คุยส่วนตัวกับ "${target}" • พิมพ์ส่งข้อความ โทรคุย หรือเปิดกล้องได้`;
-        selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-left text-sm font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:bg-white/5';
+        selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/45 px-3.5 py-3 text-left text-sm font-semibold text-zinc-200 transition active:bg-white/10';
         publicRoomBadge.className = 'rounded-lg bg-white/10 px-2.5 py-0.5 text-[11px] text-zinc-400';
         headerSwitchPublicBtn.classList.remove('hidden');
       } else {
         chatModeHeading.textContent = 'แชทรวม';
-        chatModeSubtext.textContent = 'ประวัติการสนทนาของทุกคนถูกเก็บไว้อย่างต่อเนื่อง';
-        selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-amber-400 bg-amber-500/20 px-4 py-3 text-left text-sm font-bold text-amber-100 shadow-md shadow-amber-500/10 transition';
+        chatModeSubtext.textContent = 'พิมพ์ส่งข้อความได้ทันทีทั้งแชทรวมและแชทส่วนตัว';
+        selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-amber-400 bg-amber-500/20 px-3.5 py-3 text-left text-sm font-bold text-amber-100 shadow-md shadow-amber-500/10 transition';
         publicRoomBadge.className = 'rounded-lg bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950';
         headerSwitchPublicBtn.classList.add('hidden');
       }
@@ -988,7 +982,7 @@
       renderMessages();
       setTimeout(() => {
         chatInput.focus();
-      }, 30);
+      }, 40);
     }
 
     function selectPublicRoomAndFocus() {
@@ -999,12 +993,12 @@
       renderMessages();
       setTimeout(() => {
         chatInput.focus();
-      }, 30);
+      }, 40);
     }
 
     function renderMembers() {
       recomputeOnlineMembers();
-      memberCountBadge.textContent = `${state.members.length} คน`;
+      memberCountBadge.textContent = `${Math.max(state.members.length, state.unlocked ? 1 : 0)} คน`;
 
       nickSuggestions.innerHTML = state.members
         .filter((m) => m.toLowerCase() !== state.nickname.toLowerCase())
@@ -1017,9 +1011,9 @@
 
       if (!otherMembers.length) {
         memberList.innerHTML = `
-          <li class="rounded-xl border border-dashed border-white/10 bg-black/35 px-3.5 py-4 text-center text-xs text-zinc-400">
-            <p>ขณะนี้มีคุณออนไลน์อยู่คนเดียว (${escapeHTML(state.nickname || 'คุณ')})</p>
-            <p class="mt-1 text-[11px] text-zinc-500">เมื่อมีคนอื่นเข้าเว็บหรือเปิดอีกหน้าต่าง รายชื่อจะขึ้นทันที หรือพิมพ์ชื่อในช่อง "ส่งถึง" ได้เลย</p>
+          <li class="rounded-xl border border-dashed border-white/10 bg-black/35 px-3.5 py-3.5 text-center text-xs text-zinc-400">
+            <p>ขณะนี้มีคุณออนไลน์อยู่ (${escapeHTML(state.nickname || 'คุณ')})</p>
+            <p class="mt-1 text-[11px] text-zinc-500">เมื่อมีคนอื่นเข้าเว็บในชื่อที่ไม่ซ้ำ รายชื่อจะขึ้นทันที</p>
           </li>
         `;
         return;
@@ -1034,10 +1028,10 @@
             <button
               type="button"
               data-nick="${escapeHTML(nick)}"
-              class="member-nick-btn flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm transition ${
+              class="member-nick-btn flex w-full items-center justify-between rounded-2xl border px-3.5 py-3 text-left text-sm transition ${
                 isSelected
                   ? 'border-amber-400 bg-amber-500/20 font-bold text-amber-100 shadow-md shadow-amber-500/10'
-                  : 'border-white/10 bg-black/50 text-zinc-200 hover:border-amber-400/50 hover:bg-white/10'
+                  : 'border-white/10 bg-black/50 text-zinc-200 active:bg-white/10'
               }"
             >
               <span class="flex items-center gap-2 truncate">
@@ -1071,7 +1065,7 @@
 
       if (!visible.length) {
         messagesContainer.innerHTML = `
-          <div class="flex h-full min-h-[260px] flex-col items-center justify-center text-center text-xs text-zinc-500">
+          <div class="flex h-full min-h-[220px] flex-col items-center justify-center text-center text-xs text-zinc-500">
             <p>${activeTarget ? `ยังไม่มีข้อความส่วนตัวกับ "${escapeHTML(activeTarget)}"` : 'ยังไม่มีข้อความในห้องนี้'}</p>
             <p class="mt-1 text-[11px] text-zinc-600">พิมพ์ข้อความ ถ่ายรูป หรือเปิดอัลบั้มส่งรูปด้านล่างได้เลย</p>
           </div>
@@ -1086,7 +1080,7 @@
         const ts = Number(msg.timestamp || Date.now());
         if (lastTimestamp === null || ts - lastTimestamp >= TIME_GROUP_GAP_MS) {
           chunks.push(`
-            <div class="my-3 flex items-center gap-3 text-[11px] text-zinc-500" aria-hidden="true">
+            <div class="my-2.5 flex items-center gap-3 text-[11px] text-zinc-500" aria-hidden="true">
               <div class="h-px flex-1 bg-white/10"></div>
               <span class="rounded-full bg-white/5 px-2.5 py-0.5 text-zinc-400">${escapeHTML(formatSeparatorClock(ts))}</span>
               <div class="h-px flex-1 bg-white/10"></div>
@@ -1110,7 +1104,7 @@
               }
               ${
                 isMine && msg.id
-                  ? `<button type="button" data-msg-id="${escapeHTML(msg.id)}" class="delete-msg-btn rounded px-1.5 py-0.5 text-[10px] font-medium text-rose-300/80 transition hover:bg-rose-500/20 hover:text-rose-200">ลบ</button>`
+                  ? `<button type="button" data-msg-id="${escapeHTML(msg.id)}" class="delete-msg-btn rounded px-1.5 py-0.5 text-[10px] font-medium text-rose-300/90 active:bg-rose-500/20">ลบ</button>`
                   : ''
               }
             </div>
@@ -1144,10 +1138,11 @@
           const msgId = btn.getAttribute('data-msg-id');
           if (!msgId) return;
           state.localMessages = state.localMessages.filter((m) => String(m.id) !== String(msgId));
-          saveLocalMessages(state.localMessages);
+          state.sharedMessages = state.sharedMessages.filter((m) => String(m.id) !== String(msgId));
+          writeMessagesArrayToKey(LOCAL_MSG_STORAGE_KEY, state.localMessages);
+          writeMessagesArrayToKey(SHARED_MSGS_STORAGE_KEY, state.sharedMessages);
           mergeAllMessages();
           renderMessages();
-          broadcastEvent('delete_message', { id: msgId });
           try {
             await remove(ref(db, `illegal_room/messages/${msgId}`));
           } catch (err) {}
@@ -1183,16 +1178,17 @@
       };
 
       state.localMessages.push(payload);
-      saveLocalMessages(state.localMessages);
+      state.sharedMessages.push(payload);
+      writeMessagesArrayToKey(LOCAL_MSG_STORAGE_KEY, state.localMessages);
+      writeMessagesArrayToKey(SHARED_MSGS_STORAGE_KEY, state.sharedMessages);
       mergeAllMessages();
       renderMessages();
-      broadcastEvent('new_message', payload);
 
       try {
         await set(ref(db, `illegal_room/messages/${msgId}`), payload);
       } catch (err) {
         setChatStatusMsg(
-          'ส่งขึ้นหน้าจอแล้ว แต่ Firebase Realtime Database บล็อกการเขียน (ตรวจ Rules ให้ ".write": true หากต้องการซิงก์ข้ามอุปกรณ์ต่างเครือข่าย)',
+          'ส่งขึ้นหน้าจอแล้ว (หากคุยข้ามเครื่องคนละเน็ต ให้เปิด .read/.write เป็น true ใน Firebase Realtime Database Rules)',
           false
         );
       }
@@ -1219,7 +1215,7 @@
       showToast('ส่งรูปภาพเรียบร้อยแล้ว');
     }
 
-    function compressImageToDataUrl(file, maxDimension = 1024, quality = 0.78) {
+    function compressImageToDataUrl(file, maxDimension = 960, quality = 0.76) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
@@ -1269,7 +1265,7 @@
 
     snapPhotoBtn.addEventListener('click', async () => {
       if (!snapPreviewVideo || !snapPreviewVideo.videoWidth) return;
-      const maxDim = 1024;
+      const maxDim = 960;
       let w = snapPreviewVideo.videoWidth;
       let h = snapPreviewVideo.videoHeight;
       if (w > maxDim || h > maxDim) {
@@ -1286,7 +1282,7 @@
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(snapPreviewVideo, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
       stopSnapCamera();
       await sendPhotoDataUrl(dataUrl);
     });
@@ -1316,7 +1312,7 @@
         tempStream.getTracks().forEach((t) => t.stop());
         showToast('อนุญาตสิทธิ์ไมโครโฟนและกล้องเรียบร้อยแล้ว');
       } catch (err) {
-        showToast('กรุณากดอนุญาต (Allow) บนหน้าต่างของเบราว์เซอร์เพื่อใช้งานไมค์และกล้อง', true);
+        showToast('กรุณากดอนุญาตบนหน้าต่างเบราว์เซอร์เพื่อใช้ไมค์และกล้อง', true);
       }
     }
 
@@ -1766,52 +1762,30 @@
         }
       }, HEARTBEAT_INTERVAL_MS);
 
-      window.addEventListener('storage', (e) => {
-        if (e.key === PRESENCE_STORAGE_KEY) {
+      document.addEventListener('visibilitychange', () => {
+        if (!state.unlocked || !state.nickname) return;
+        if (document.visibilityState === 'visible') {
+          registerMemberInFirebase(state.nickname);
           renderMembers();
-        } else if (e.key === LOCAL_MSG_STORAGE_KEY) {
-          state.localMessages = readLocalMessages();
-          mergeAllMessages();
-          renderMessages();
         }
       });
 
-      window.addEventListener('beforeunload', () => {
+      window.addEventListener('pagehide', () => {
         if (state.nickname) {
           updateLocalPresence(state.nickname, false);
           removeMemberFromFirebase(state.nickname);
         }
       });
 
-      if (syncChannel) {
-        syncChannel.onmessage = (event) => {
-          const data = event && event.data;
-          if (!data || data.tabId === myTabId) return;
-          if (data.type === 'presence_sync') {
-            renderMembers();
-          } else if (data.type === 'new_message' && data.payload && data.payload.id) {
-            const exists = state.localMessages.some((m) => String(m.id) === String(data.payload.id));
-            if (!exists) {
-              state.localMessages.push(data.payload);
-              saveLocalMessages(state.localMessages);
-              mergeAllMessages();
-              renderMessages();
-            }
-          } else if (data.type === 'delete_message' && data.payload && data.payload.id) {
-            state.localMessages = state.localMessages.filter(
-              (m) => String(m.id) !== String(data.payload.id)
-            );
-            saveLocalMessages(state.localMessages);
-            mergeAllMessages();
-            renderMessages();
-          } else if (data.type === 'clear_messages') {
-            state.localMessages = [];
-            clearLocalMessages();
-            mergeAllMessages();
-            renderMessages();
-          }
-        };
-      }
+      window.addEventListener('storage', (e) => {
+        if (e.key === PRESENCE_STORAGE_KEY) {
+          renderMembers();
+        } else if (e.key === SHARED_MSGS_STORAGE_KEY) {
+          state.sharedMessages = readMessagesArrayFromKey(SHARED_MSGS_STORAGE_KEY);
+          mergeAllMessages();
+          renderMessages();
+        }
+      });
     }
 
     function startRealtimeListeners() {
@@ -1852,6 +1826,10 @@
         nicknameError.textContent = nickCheck.reason;
         nicknameError.classList.remove('hidden');
         hasError = true;
+      } else if (isNicknameTakenByOthers(nickCheck.value)) {
+        nicknameError.textContent = `ชื่อเล่น "${nickCheck.value}" กำลังออนไลน์อยู่ กรุณาตั้งชื่อใหม่ที่ไม่ซ้ำ`;
+        nicknameError.classList.remove('hidden');
+        hasError = true;
       }
 
       if (codeVal !== EXPECTED_CODE) {
@@ -1868,9 +1846,6 @@
       registerMemberInFirebase(state.nickname);
       applyWorkspaceVisibility();
       showToast(`ยินดีต้อนรับ ${state.nickname}`);
-      setTimeout(() => {
-        chatInput.focus();
-      }, 30);
     });
 
     selectPublicChatBtn.addEventListener('click', selectPublicRoomAndFocus);
@@ -1891,16 +1866,16 @@
       if (!text) return;
 
       chatInput.value = '';
-      chatInput.focus();
       await dispatchChatMessage({ text });
     });
 
     clearChatBtn.addEventListener('click', async () => {
       state.localMessages = [];
-      clearLocalMessages();
+      state.sharedMessages = [];
+      writeMessagesArrayToKey(LOCAL_MSG_STORAGE_KEY, []);
+      writeMessagesArrayToKey(SHARED_MSGS_STORAGE_KEY, []);
       mergeAllMessages();
       renderMessages();
-      broadcastEvent('clear_messages', {});
       try {
         await remove(ref(db, 'illegal_room/messages'));
       } catch (err) {}
@@ -1932,7 +1907,6 @@
       copyToClipboard(getSiteEntryUrl(), 'คัดลอกลิงก์เข้าเว็บเรียบร้อยแล้ว');
     });
 
-    initSiteLinks();
     mergeAllMessages();
     startPresenceHeartbeat();
     startRealtimeListeners();
