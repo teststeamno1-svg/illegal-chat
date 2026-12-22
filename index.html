@@ -138,7 +138,7 @@
           <div class="absolute right-4 bottom-4 left-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <span class="rounded-md bg-black/65 px-2.5 py-1 text-[11px] font-medium text-amber-300 backdrop-blur-sm">
-                1 เครื่องเข้าได้ต่อ 1 ชื่อเล่น
+                1 เครื่องเข้าได้ต่อ 1 การเข้าใช้งาน
               </span>
               <h2 class="font-display mt-1.5 text-xl font-bold text-white sm:text-2xl">สิ่งผิดกฎหมาย</h2>
             </div>
@@ -493,7 +493,6 @@
       onValue,
       onChildAdded,
       set,
-      get,
       remove,
       onDisconnect
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -746,58 +745,46 @@
       return `dm_${pair[0]}__${pair[1]}`;
     }
 
-    async function claimSingleDeviceSlot(nick) {
+    function checkAndClaimSingleDeviceSlot(nick) {
       const clean = String(nick || '').trim();
       const key = sanitizeMemberKey(clean);
       if (!clean || !key) return { ok: false, reason: 'ชื่อเล่นไม่ถูกต้อง' };
 
+      const existingMember = state.members.find((m) => m.key === key);
+      if (existingMember && existingMember.deviceId && existingMember.deviceId !== DEVICE_ID) {
+        return {
+          ok: false,
+          reason: `ชื่อ "${clean}" กำลังถูกใช้งานอยู่บนเครื่องอื่น (1 เครื่องต่อ 1 การเข้าใช้งาน)`,
+        };
+      }
+
+      const myOtherSlots = state.members.filter(
+        (m) => m.deviceId === DEVICE_ID && m.key !== key
+      );
+      myOtherSlots.forEach((slot) => {
+        remove(ref(db, `illegal_room/members/${slot.key}`)).catch(() => {});
+      });
+
       const memberRef = ref(db, `illegal_room/members/${key}`);
-      const snap = await get(memberRef);
-      if (snap.exists()) {
-        const existing = snap.val() || {};
-        if (existing.deviceId && existing.deviceId !== DEVICE_ID) {
-          return {
-            ok: false,
-            reason: `ชื่อ "${clean}" กำลังถูกใช้งานอยู่บนเครื่องอื่น (1 เครื่องต่อ 1 การเข้าใช้งาน)`,
-          };
-        }
-      }
-
-      const allSnap = await get(ref(db, 'illegal_room/members'));
-      if (allSnap.exists()) {
-        const allMembers = allSnap.val() || {};
-        for (const [mKey, mObj] of Object.entries(allMembers)) {
-          if (mObj && mObj.deviceId === DEVICE_ID && mKey !== key) {
-            await remove(ref(db, `illegal_room/members/${mKey}`));
-          }
-        }
-      }
-
-      await set(memberRef, {
+      set(memberRef, {
         name: clean,
         deviceId: DEVICE_ID,
         joinedAt: Date.now(),
-      });
+      }).catch(() => {});
+
       try {
-        await onDisconnect(memberRef).remove();
+        onDisconnect(memberRef).remove().catch(() => {});
       } catch (e) {}
 
       saveLocalSession(clean, DEVICE_ID);
       return { ok: true, value: clean };
     }
 
-    async function removeMemberFromFirebase(nick) {
+    function removeMemberFromFirebase(nick) {
       const key = sanitizeMemberKey(nick);
       if (!key) return;
       try {
-        const memberRef = ref(db, `illegal_room/members/${key}`);
-        const snap = await get(memberRef);
-        if (snap.exists()) {
-          const val = snap.val() || {};
-          if (!val.deviceId || val.deviceId === DEVICE_ID) {
-            await remove(memberRef);
-          }
-        }
+        remove(ref(db, `illegal_room/members/${key}`)).catch(() => {});
       } catch (e) {}
     }
 
@@ -1583,40 +1570,32 @@
       }
     }
 
-    async function tryRestoreSavedSession() {
+    function restoreSavedSessionIfMatches() {
       const saved = readLocalSession();
       if (!saved || !saved.nickname || saved.deviceId !== DEVICE_ID) return;
       const check = validateNickname(saved.nickname);
       if (!check.ok) return;
 
       const key = sanitizeMemberKey(check.value);
-      const snap = await get(ref(db, `illegal_room/members/${key}`));
-      if (!snap.exists()) return;
-      const memberData = snap.val() || {};
-      if (memberData.deviceId && memberData.deviceId !== DEVICE_ID) return;
+      const existing = state.members.find((m) => m.key === key);
+      if (existing && existing.deviceId && existing.deviceId !== DEVICE_ID) return;
 
       state.nickname = check.value;
       state.unlocked = true;
-      await registerMemberInFirebaseIfNeeded(check.value);
+      const memberRef = ref(db, `illegal_room/members/${key}`);
+      set(memberRef, {
+        name: check.value,
+        deviceId: DEVICE_ID,
+        joinedAt: Date.now(),
+      }).catch(() => {});
+      try {
+        onDisconnect(memberRef).remove().catch(() => {});
+      } catch (e) {}
       applyWorkspaceVisibility();
     }
 
-    async function registerMemberInFirebaseIfNeeded(nick) {
-      const key = sanitizeMemberKey(nick);
-      if (!key) return;
-      const memberRef = ref(db, `illegal_room/members/${key}`);
-      await set(memberRef, {
-        name: nick,
-        deviceId: DEVICE_ID,
-        joinedAt: Date.now(),
-      });
-      try {
-        await onDisconnect(memberRef).remove();
-      } catch (e) {}
-    }
-
     function startRealtimeListeners() {
-      onValue(ref(db, 'illegal_room/members'), async (snapshot) => {
+      onValue(ref(db, 'illegal_room/members'), (snapshot) => {
         const val = snapshot.val() || {};
         state.members = Object.entries(val)
           .map(([key, item]) => ({
@@ -1626,7 +1605,9 @@
           }))
           .filter((item) => Boolean(item.name));
 
-        if (state.unlocked && state.nickname) {
+        if (!state.unlocked) {
+          restoreSavedSessionIfMatches();
+        } else if (state.nickname) {
           const myKey = sanitizeMemberKey(state.nickname);
           const myEntry = state.members.find((m) => m.key === myKey);
           if (myEntry && myEntry.deviceId && myEntry.deviceId !== DEVICE_ID) {
@@ -1653,7 +1634,7 @@
       listenForIncomingCalls();
     }
 
-    entryForm.addEventListener('submit', async (e) => {
+    entryForm.addEventListener('submit', (e) => {
       e.preventDefault();
 
       nicknameError.classList.add('hidden');
@@ -1677,31 +1658,20 @@
 
       if (hasError) return;
 
-      confirmEntryBtn.disabled = true;
-      confirmEntryBtn.textContent = 'กำลังตรวจสอบเครื่อง...';
-
-      try {
-        const claim = await claimSingleDeviceSlot(nickCheck.value);
-        if (!claim.ok) {
-          nicknameError.textContent = claim.reason;
-          nicknameError.classList.remove('hidden');
-          return;
-        }
-
-        state.nickname = claim.value;
-        state.unlocked = true;
-        applyWorkspaceVisibility();
-        showToast(`ยินดีต้อนรับ ${state.nickname} (ผูกกับเครื่องนี้แล้ว)`);
-        setTimeout(() => {
-          chatInput.focus();
-        }, 40);
-      } catch (err) {
-        nicknameError.textContent = 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง';
+      const claim = checkAndClaimSingleDeviceSlot(nickCheck.value);
+      if (!claim.ok) {
+        nicknameError.textContent = claim.reason;
         nicknameError.classList.remove('hidden');
-      } finally {
-        confirmEntryBtn.disabled = false;
-        confirmEntryBtn.textContent = 'ยืนยันชื่อเล่นและเข้าห้องแชท';
+        return;
       }
+
+      state.nickname = claim.value;
+      state.unlocked = true;
+      applyWorkspaceVisibility();
+      showToast(`ยินดีต้อนรับ ${state.nickname} (ผูกกับเครื่องนี้แล้ว)`);
+      setTimeout(() => {
+        chatInput.focus();
+      }, 40);
     });
 
     selectPublicChatBtn.addEventListener('click', selectPublicRoomAndFocus);
@@ -1760,7 +1730,7 @@
       state.nickname = '';
       clearLocalSession();
       if (prevNick) {
-        await removeMemberFromFirebase(prevNick);
+        removeMemberFromFirebase(prevNick);
       }
       nicknameInput.value = '';
       roomPasscodeInput.value = '';
@@ -1778,7 +1748,7 @@
 
     initSiteLinks();
     startRealtimeListeners();
-    await tryRestoreSavedSession();
+    restoreSavedSessionIfMatches();
     applyWorkspaceVisibility();
   </script>
 </body>
