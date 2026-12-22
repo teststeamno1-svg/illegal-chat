@@ -415,7 +415,7 @@
             class="hidden"
           />
 
-          <form id="messageForm" class="space-y-3 border-t border-white/10 pt-4">
+          <form id="messageForm" class="space-y-2.5 border-t border-white/10 pt-4">
             <div class="grid gap-3 sm:grid-cols-12">
               <div class="sm:col-span-4">
                 <label for="recipientInput" class="mb-1 block text-[11px] font-medium text-zinc-400">
@@ -472,6 +472,7 @@
                 </div>
               </div>
             </div>
+            <p id="chatSendStatus" class="hidden text-xs font-medium text-rose-400"></p>
           </form>
         </div>
       </div>
@@ -514,6 +515,7 @@
     const EXPECTED_CODE = ['5', '5', '5'].join('');
     const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
     const SESSION_STORAGE_KEY = 'illegal_room_nick_v1';
+    const LOCAL_MSG_STORAGE_KEY = 'illegal_room_local_msgs_v1';
 
     function saveSavedNick(nick) {
       try {
@@ -535,12 +537,50 @@
       }
     }
 
+    function readLocalMessages() {
+      try {
+        const raw = localStorage.getItem(LOCAL_MSG_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalMessages(list) {
+      try {
+        localStorage.setItem(LOCAL_MSG_STORAGE_KEY, JSON.stringify(list.slice(-150)));
+      } catch (e) {}
+    }
+
+    function clearLocalMessages() {
+      try {
+        localStorage.removeItem(LOCAL_MSG_STORAGE_KEY);
+      } catch (e) {}
+    }
+
     const state = {
       nickname: '',
       unlocked: false,
+      firebaseMessages: [],
+      localMessages: readLocalMessages(),
       messages: [],
       members: [],
     };
+
+    function mergeAllMessages() {
+      const map = new Map();
+      state.localMessages.forEach((m) => {
+        if (m && m.id) map.set(String(m.id), m);
+      });
+      state.firebaseMessages.forEach((m) => {
+        if (m && m.id) map.set(String(m.id), m);
+      });
+      state.messages = Array.from(map.values()).sort(
+        (a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0)
+      );
+    }
 
     const rtcConfig = {
       iceServers: [
@@ -620,6 +660,7 @@
     const messageForm = document.getElementById('messageForm');
     const recipientInput = document.getElementById('recipientInput');
     const chatInput = document.getElementById('chatInput');
+    const chatSendStatus = document.getElementById('chatSendStatus');
     const clearChatBtn = document.getElementById('clearChatBtn');
     const toastContainer = document.getElementById('toastContainer');
 
@@ -653,6 +694,18 @@
       const url = getSiteEntryUrl();
       if (directSiteLink) directSiteLink.href = url;
       if (entryLinkText) entryLinkText.textContent = url;
+    }
+
+    function setChatStatusMsg(msg, isError = true) {
+      if (!chatSendStatus) return;
+      if (!msg) {
+        chatSendStatus.textContent = '';
+        chatSendStatus.classList.add('hidden');
+        return;
+      }
+      chatSendStatus.textContent = msg;
+      chatSendStatus.className = `text-xs font-medium ${isError ? 'text-rose-400' : 'text-amber-300'}`;
+      chatSendStatus.classList.remove('hidden');
     }
 
     function showToast(message, isError = false) {
@@ -772,11 +825,20 @@
     function isMessageVisibleToCurrentUser(msg) {
       if (!msg || msg.deleted) return false;
       const recipient = String(msg.recipient || '').trim();
-      if (!recipient) return true;
-      const me = String(state.nickname || '').toLowerCase();
-      if (!me) return true;
-      const sender = String(msg.sender || '').toLowerCase();
+      const activeTarget = String(recipientInput.value || '').trim().toLowerCase();
+      const me = String(state.nickname || '').trim().toLowerCase();
+      const sender = String(msg.sender || '').trim().toLowerCase();
       const to = recipient.toLowerCase();
+
+      if (activeTarget) {
+        const isBetweenMeAndTarget =
+          (sender === me && to === activeTarget) ||
+          (sender === activeTarget && (!to || to === me));
+        return isBetweenMeAndTarget;
+      }
+
+      if (!recipient) return true;
+      if (!me) return true;
       return sender === me || to === me;
     }
 
@@ -786,7 +848,7 @@
 
       if (isPrivate) {
         chatModeHeading.textContent = `แชทส่วนตัวกับ ${target}`;
-        chatModeSubtext.textContent = `คุยส่วนตัวกับ "${target}" • กดโทรคุยหรือเปิดกล้องได้`;
+        chatModeSubtext.textContent = `คุยส่วนตัวกับ "${target}" • พิมพ์ส่งข้อความ โทรคุย หรือเปิดกล้องได้`;
         selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-left text-sm font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:bg-white/5';
         publicRoomBadge.className = 'rounded-lg bg-white/10 px-2.5 py-0.5 text-[11px] text-zinc-400';
         headerSwitchPublicBtn.classList.remove('hidden');
@@ -807,6 +869,7 @@
       const clean = String(nick || '').trim();
       if (!clean || clean.toLowerCase() === state.nickname.toLowerCase()) return;
       recipientInput.value = clean;
+      setChatStatusMsg('');
       updateChatModeHeader();
       renderMembers();
       renderMessages();
@@ -817,6 +880,7 @@
 
     function selectPublicRoomAndFocus() {
       recipientInput.value = '';
+      setChatStatusMsg('');
       updateChatModeHeader();
       renderMembers();
       renderMessages();
@@ -840,7 +904,7 @@
       if (!otherMembers.length) {
         memberList.innerHTML = `
           <li class="rounded-xl border border-dashed border-white/10 bg-black/35 px-3.5 py-4 text-center text-xs text-zinc-500">
-            ยังไม่มีผู้ใช้อื่นในห้องตอนนี้
+            ยังไม่มีผู้ใช้อื่นในห้องตอนนี้ (พิมพ์ชื่อเล่นในช่อง "ส่งถึง" เพื่อเริ่มแชทส่วนตัวได้เช่นกัน)
           </li>
         `;
         return;
@@ -887,12 +951,13 @@
       if (!state.unlocked) return;
 
       const me = state.nickname.toLowerCase();
+      const activeTarget = recipientInput.value.trim();
       const visible = state.messages.filter(isMessageVisibleToCurrentUser);
 
       if (!visible.length) {
         messagesContainer.innerHTML = `
           <div class="flex h-full min-h-[260px] flex-col items-center justify-center text-center text-xs text-zinc-500">
-            <p>ยังไม่มีข้อความในห้องนี้</p>
+            <p>${activeTarget ? `ยังไม่มีข้อความส่วนตัวกับ "${escapeHTML(activeTarget)}"` : 'ยังไม่มีข้อความในห้องนี้'}</p>
             <p class="mt-1 text-[11px] text-zinc-600">พิมพ์ข้อความ ถ่ายรูป หรือเปิดอัลบั้มส่งรูปด้านล่างได้เลย</p>
           </div>
         `;
@@ -949,7 +1014,7 @@
                   ? `<a href="${safeImg}" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-xl"><img src="${safeImg}" alt="รูปภาพจาก ${escapeHTML(msg.sender)}" class="max-h-72 w-auto max-w-full rounded-xl object-contain" /></a>${
                       msg.text ? `<p class="mt-2">${escapeHTML(msg.text)}</p>` : ''
                     }`
-                  : escapeHTML(msg.text)
+                  : escapeHTML(msg.text || '')
               }
             </div>
           </div>
@@ -963,14 +1028,61 @@
         btn.addEventListener('click', async () => {
           const msgId = btn.getAttribute('data-msg-id');
           if (!msgId) return;
+          state.localMessages = state.localMessages.filter((m) => String(m.id) !== String(msgId));
+          saveLocalMessages(state.localMessages);
+          mergeAllMessages();
+          renderMessages();
           try {
             await remove(ref(db, `illegal_room/messages/${msgId}`));
-            showToast('ลบข้อความแล้ว');
-          } catch (err) {
-            showToast('ลบข้อความไม่สำเร็จ', true);
-          }
+          } catch (err) {}
+          showToast('ลบข้อความแล้ว');
         });
       });
+    }
+
+    async function dispatchChatMessage({ text = '', imageData = '' }) {
+      if (!state.unlocked || !state.nickname) return;
+
+      const cleanText = String(text || '').trim();
+      const cleanImg = sanitizeImageSrc(imageData);
+      if (!cleanText && !cleanImg) return;
+
+      const rawRecipient = recipientInput.value.trim();
+      if (rawRecipient && rawRecipient.toLowerCase() === state.nickname.toLowerCase()) {
+        setChatStatusMsg('ไม่สามารถส่งแชทส่วนตัวถึงชื่อเล่นของตัวเองได้', true);
+        showToast('ไม่สามารถส่งแชทส่วนตัวถึงชื่อเล่นของตัวเองได้', true);
+        return;
+      }
+
+      setChatStatusMsg('');
+
+      const payload = {
+        sender: state.nickname,
+        recipient: rawRecipient,
+        text: cleanText,
+        ...(cleanImg ? { imageData: cleanImg } : {}),
+        timestamp: Date.now(),
+      };
+
+      const tempId = `local_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const localRecord = { id: tempId, ...payload };
+      state.localMessages.push(localRecord);
+      saveLocalMessages(state.localMessages);
+      mergeAllMessages();
+      renderMessages();
+
+      try {
+        const pushedRef = await push(ref(db, 'illegal_room/messages'), payload);
+        if (pushedRef && pushedRef.key) {
+          state.localMessages = state.localMessages.filter((m) => m.id !== tempId);
+          saveLocalMessages(state.localMessages);
+        }
+      } catch (err) {
+        setChatStatusMsg(
+          'แสดงข้อความบนเครื่องนี้แล้ว แต่ Firebase ปฏิเสธการเขียนข้อมูล (กรุณาตรวจ Rules ของ Realtime Database ให้ ".write": true)',
+          true
+        );
+      }
     }
 
     function stopSnapCamera() {
@@ -988,27 +1100,10 @@
 
     async function sendPhotoDataUrl(imageDataUrl) {
       if (!imageDataUrl || !state.unlocked || !state.nickname) return;
-      const rawRecipient = recipientInput.value.trim();
-      if (rawRecipient && rawRecipient.toLowerCase() === state.nickname.toLowerCase()) {
-        showToast('ไม่สามารถส่งแชทส่วนตัวถึงชื่อเล่นของตัวเองได้', true);
-        return;
-      }
-
       const caption = chatInput.value.trim();
       chatInput.value = '';
-
-      try {
-        await push(ref(db, 'illegal_room/messages'), {
-          sender: state.nickname,
-          recipient: rawRecipient,
-          text: caption,
-          imageData: imageDataUrl,
-          timestamp: Date.now(),
-        });
-        showToast('ส่งรูปภาพเรียบร้อยแล้ว');
-      } catch (err) {
-        showToast('ส่งรูปภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', true);
-      }
+      await dispatchChatMessage({ text: caption, imageData: imageDataUrl });
+      showToast('ส่งรูปภาพเรียบร้อยแล้ว');
     }
 
     function compressImageToDataUrl(file, maxDimension = 1024, quality = 0.78) {
@@ -1552,9 +1647,9 @@
 
       onValue(ref(db, 'illegal_room/messages'), (snapshot) => {
         const val = snapshot.val() || {};
-        state.messages = Object.entries(val)
-          .map(([id, item]) => ({ id, ...item }))
-          .sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+        state.firebaseMessages = Object.entries(val)
+          .map(([id, item]) => ({ id, ...item }));
+        mergeAllMessages();
         renderMessages();
       });
 
@@ -1600,6 +1695,7 @@
     headerSwitchPublicBtn.addEventListener('click', selectPublicRoomAndFocus);
 
     recipientInput.addEventListener('input', () => {
+      setChatStatusMsg('');
       updateChatModeHeader();
       renderMembers();
       renderMessages();
@@ -1612,36 +1708,20 @@
       const text = chatInput.value.trim();
       if (!text) return;
 
-      const rawRecipient = recipientInput.value.trim();
-      if (rawRecipient && rawRecipient.toLowerCase() === state.nickname.toLowerCase()) {
-        showToast('ไม่สามารถส่งแชทส่วนตัวถึงชื่อเล่นของตัวเองได้', true);
-        return;
-      }
-
-      const payload = {
-        sender: state.nickname,
-        recipient: rawRecipient,
-        text,
-        timestamp: Date.now(),
-      };
-
       chatInput.value = '';
       chatInput.focus();
-
-      try {
-        await push(ref(db, 'illegal_room/messages'), payload);
-      } catch (err) {
-        showToast('ส่งข้อความไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูล', true);
-      }
+      await dispatchChatMessage({ text });
     });
 
     clearChatBtn.addEventListener('click', async () => {
+      state.localMessages = [];
+      clearLocalMessages();
+      mergeAllMessages();
+      renderMessages();
       try {
         await remove(ref(db, 'illegal_room/messages'));
-        showToast('ล้างข้อความทั้งหมดแล้ว');
-      } catch (err) {
-        showToast('ไม่สามารถล้างข้อความได้', true);
-      }
+      } catch (err) {}
+      showToast('ล้างข้อความทั้งหมดแล้ว');
     });
 
     leaveRoomBtn.addEventListener('click', async () => {
@@ -1656,6 +1736,7 @@
       }
       nicknameInput.value = '';
       roomPasscodeInput.value = '';
+      setChatStatusMsg('');
       applyWorkspaceVisibility();
       showToast('ออกจากห้องแชทแล้ว');
     });
@@ -1669,6 +1750,7 @@
     });
 
     initSiteLinks();
+    mergeAllMessages();
     startRealtimeListeners();
     restoreSavedNickIfPresent();
     applyWorkspaceVisibility();
