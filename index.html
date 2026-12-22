@@ -229,8 +229,8 @@
             </div>
 
             <div class="mt-4 mb-2 flex items-center justify-between px-1">
-              <span class="text-xs font-semibold text-zinc-300">แชทส่วนตัวกับคนอื่น</span>
-              <span class="text-[11px] text-zinc-500">แตะเพื่อคุย</span>
+              <span class="text-xs font-semibold text-zinc-300">ผู้ใช้ออนไลน์ในเว็บ</span>
+              <span class="text-[11px] text-emerald-400">ออนไลน์เรียลไทม์</span>
             </div>
 
             <ul id="memberList" class="max-h-80 space-y-2 overflow-y-auto pr-1"></ul>
@@ -514,8 +514,36 @@
 
     const EXPECTED_CODE = ['5', '5', '5'].join('');
     const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
+    const ONLINE_TTL_MS = 22 * 1000;
+    const HEARTBEAT_INTERVAL_MS = 5 * 1000;
     const SESSION_STORAGE_KEY = 'illegal_room_nick_v1';
+    const TAB_ID_KEY = 'illegal_room_tab_id_v1';
     const LOCAL_MSG_STORAGE_KEY = 'illegal_room_local_msgs_v1';
+    const PRESENCE_STORAGE_KEY = 'illegal_room_presence_v1';
+    const SYNC_CHANNEL_NAME = 'illegal_room_sync_v1';
+
+    function getTabId() {
+      try {
+        let id = sessionStorage.getItem(TAB_ID_KEY);
+        if (!id) {
+          id = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+          sessionStorage.setItem(TAB_ID_KEY, id);
+        }
+        return id;
+      } catch (e) {
+        return `tab_${Math.random().toString(36).slice(2, 9)}`;
+      }
+    }
+
+    const myTabId = getTabId();
+    const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+
+    function broadcastEvent(type, payload) {
+      if (!syncChannel) return;
+      try {
+        syncChannel.postMessage({ type, payload, tabId: myTabId, sentAt: Date.now() });
+      } catch (e) {}
+    }
 
     function saveSavedNick(nick) {
       try {
@@ -550,7 +578,7 @@
 
     function saveLocalMessages(list) {
       try {
-        localStorage.setItem(LOCAL_MSG_STORAGE_KEY, JSON.stringify(list.slice(-150)));
+        localStorage.setItem(LOCAL_MSG_STORAGE_KEY, JSON.stringify(list.slice(-200)));
       } catch (e) {}
     }
 
@@ -560,14 +588,100 @@
       } catch (e) {}
     }
 
+    function readPresenceMap() {
+      try {
+        const raw = localStorage.getItem(PRESENCE_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function writePresenceMap(map) {
+      try {
+        localStorage.setItem(PRESENCE_STORAGE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
     const state = {
       nickname: '',
       unlocked: false,
+      firebaseMembers: [],
+      localPresenceMembers: [],
       firebaseMessages: [],
       localMessages: readLocalMessages(),
       messages: [],
       members: [],
     };
+
+    function sanitizeMemberKey(nick) {
+      return String(nick || '').trim().toLowerCase().replace(/[.#$[\]/]+/g, '_');
+    }
+
+    function recomputeOnlineMembers() {
+      const now = Date.now();
+      const map = readPresenceMap();
+      let changed = false;
+
+      Object.entries(map).forEach(([sessionKey, entry]) => {
+        if (!entry || !entry.name || now - Number(entry.lastSeen || 0) > ONLINE_TTL_MS) {
+          delete map[sessionKey];
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        writePresenceMap(map);
+      }
+
+      const byNickKey = new Map();
+
+      state.firebaseMembers.forEach((m) => {
+        const clean = String(m && m.name ? m.name : '').trim();
+        const key = sanitizeMemberKey(clean);
+        const lastSeen = Number(m && (m.lastSeen || m.joinedAt) ? (m.lastSeen || m.joinedAt) : 0);
+        if (!clean || !key) return;
+        if (lastSeen > 0 && now - lastSeen > ONLINE_TTL_MS) return;
+        byNickKey.set(key, clean);
+      });
+
+      Object.values(map).forEach((entry) => {
+        const clean = String(entry && entry.name ? entry.name : '').trim();
+        const key = sanitizeMemberKey(clean);
+        if (!clean || !key) return;
+        if (!byNickKey.has(key)) {
+          byNickKey.set(key, clean);
+        }
+      });
+
+      if (state.unlocked && state.nickname) {
+        const myClean = state.nickname.trim();
+        const myKey = sanitizeMemberKey(myClean);
+        if (myClean && myKey) {
+          byNickKey.set(myKey, myClean);
+        }
+      }
+
+      state.members = Array.from(byNickKey.values());
+    }
+
+    function updateLocalPresence(nick, isOnline = true) {
+      const map = readPresenceMap();
+      if (!isOnline || !nick) {
+        delete map[myTabId];
+      } else {
+        map[myTabId] = {
+          name: String(nick).trim(),
+          lastSeen: Date.now(),
+        };
+      }
+      writePresenceMap(map);
+      recomputeOnlineMembers();
+      renderMembers();
+      broadcastEvent('presence_sync', { name: nick, isOnline, ts: Date.now() });
+    }
 
     function mergeAllMessages() {
       const map = new Map();
@@ -696,7 +810,7 @@
       if (entryLinkText) entryLinkText.textContent = url;
     }
 
-    function setChatStatusMsg(msg, isError = true) {
+    function setChatStatusMsg(msg, isError = false) {
       if (!chatSendStatus) return;
       if (!msg) {
         chatSendStatus.textContent = '';
@@ -771,10 +885,6 @@
       return { ok: true, value: nick };
     }
 
-    function sanitizeMemberKey(nick) {
-      return String(nick || '').trim().toLowerCase().replace(/[.#$[\]/]+/g, '_');
-    }
-
     function buildDmRoomId(userA, userB) {
       const pair = [sanitizeMemberKey(userA), sanitizeMemberKey(userB)].sort();
       return `dm_${pair[0]}__${pair[1]}`;
@@ -784,10 +894,12 @@
       const clean = String(nick || '').trim();
       const key = sanitizeMemberKey(clean);
       if (!clean || !key) return;
+      updateLocalPresence(clean, true);
       const memberRef = ref(db, `illegal_room/members/${key}`);
       set(memberRef, {
         name: clean,
         joinedAt: Date.now(),
+        lastSeen: Date.now(),
       }).catch(() => {});
       try {
         onDisconnect(memberRef).remove().catch(() => {});
@@ -796,6 +908,7 @@
 
     function removeMemberFromFirebase(nick) {
       const key = sanitizeMemberKey(nick);
+      updateLocalPresence(nick, false);
       if (!key) return;
       try {
         remove(ref(db, `illegal_room/members/${key}`)).catch(() => {});
@@ -831,10 +944,10 @@
       const to = recipient.toLowerCase();
 
       if (activeTarget) {
-        const isBetweenMeAndTarget =
+        return (
           (sender === me && to === activeTarget) ||
-          (sender === activeTarget && (!to || to === me));
-        return isBetweenMeAndTarget;
+          (sender === activeTarget && (!to || to === me))
+        );
       }
 
       if (!recipient) return true;
@@ -890,6 +1003,7 @@
     }
 
     function renderMembers() {
+      recomputeOnlineMembers();
       memberCountBadge.textContent = `${state.members.length} คน`;
 
       nickSuggestions.innerHTML = state.members
@@ -903,8 +1017,9 @@
 
       if (!otherMembers.length) {
         memberList.innerHTML = `
-          <li class="rounded-xl border border-dashed border-white/10 bg-black/35 px-3.5 py-4 text-center text-xs text-zinc-500">
-            ยังไม่มีผู้ใช้อื่นในห้องตอนนี้ (พิมพ์ชื่อเล่นในช่อง "ส่งถึง" เพื่อเริ่มแชทส่วนตัวได้เช่นกัน)
+          <li class="rounded-xl border border-dashed border-white/10 bg-black/35 px-3.5 py-4 text-center text-xs text-zinc-400">
+            <p>ขณะนี้มีคุณออนไลน์อยู่คนเดียว (${escapeHTML(state.nickname || 'คุณ')})</p>
+            <p class="mt-1 text-[11px] text-zinc-500">เมื่อมีคนอื่นเข้าเว็บหรือเปิดอีกหน้าต่าง รายชื่อจะขึ้นทันที หรือพิมพ์ชื่อในช่อง "ส่งถึง" ได้เลย</p>
           </li>
         `;
         return;
@@ -1032,6 +1147,7 @@
           saveLocalMessages(state.localMessages);
           mergeAllMessages();
           renderMessages();
+          broadcastEvent('delete_message', { id: msgId });
           try {
             await remove(ref(db, `illegal_room/messages/${msgId}`));
           } catch (err) {}
@@ -1056,7 +1172,9 @@
 
       setChatStatusMsg('');
 
+      const msgId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const payload = {
+        id: msgId,
         sender: state.nickname,
         recipient: rawRecipient,
         text: cleanText,
@@ -1064,23 +1182,18 @@
         timestamp: Date.now(),
       };
 
-      const tempId = `local_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      const localRecord = { id: tempId, ...payload };
-      state.localMessages.push(localRecord);
+      state.localMessages.push(payload);
       saveLocalMessages(state.localMessages);
       mergeAllMessages();
       renderMessages();
+      broadcastEvent('new_message', payload);
 
       try {
-        const pushedRef = await push(ref(db, 'illegal_room/messages'), payload);
-        if (pushedRef && pushedRef.key) {
-          state.localMessages = state.localMessages.filter((m) => m.id !== tempId);
-          saveLocalMessages(state.localMessages);
-        }
+        await set(ref(db, `illegal_room/messages/${msgId}`), payload);
       } catch (err) {
         setChatStatusMsg(
-          'แสดงข้อความบนเครื่องนี้แล้ว แต่ Firebase ปฏิเสธการเขียนข้อมูล (กรุณาตรวจ Rules ของ Realtime Database ให้ ".write": true)',
-          true
+          'ส่งขึ้นหน้าจอแล้ว แต่ Firebase Realtime Database บล็อกการเขียน (ตรวจ Rules ให้ ".write": true หากต้องการซิงก์ข้ามอุปกรณ์ต่างเครือข่าย)',
+          false
         );
       }
     }
@@ -1636,19 +1749,88 @@
       applyWorkspaceVisibility();
     }
 
+    function startPresenceHeartbeat() {
+      setInterval(() => {
+        if (state.unlocked && state.nickname) {
+          updateLocalPresence(state.nickname, true);
+          const key = sanitizeMemberKey(state.nickname);
+          if (key) {
+            set(ref(db, `illegal_room/members/${key}`), {
+              name: state.nickname,
+              lastSeen: Date.now(),
+            }).catch(() => {});
+          }
+        } else {
+          recomputeOnlineMembers();
+          renderMembers();
+        }
+      }, HEARTBEAT_INTERVAL_MS);
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === PRESENCE_STORAGE_KEY) {
+          renderMembers();
+        } else if (e.key === LOCAL_MSG_STORAGE_KEY) {
+          state.localMessages = readLocalMessages();
+          mergeAllMessages();
+          renderMessages();
+        }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        if (state.nickname) {
+          updateLocalPresence(state.nickname, false);
+          removeMemberFromFirebase(state.nickname);
+        }
+      });
+
+      if (syncChannel) {
+        syncChannel.onmessage = (event) => {
+          const data = event && event.data;
+          if (!data || data.tabId === myTabId) return;
+          if (data.type === 'presence_sync') {
+            renderMembers();
+          } else if (data.type === 'new_message' && data.payload && data.payload.id) {
+            const exists = state.localMessages.some((m) => String(m.id) === String(data.payload.id));
+            if (!exists) {
+              state.localMessages.push(data.payload);
+              saveLocalMessages(state.localMessages);
+              mergeAllMessages();
+              renderMessages();
+            }
+          } else if (data.type === 'delete_message' && data.payload && data.payload.id) {
+            state.localMessages = state.localMessages.filter(
+              (m) => String(m.id) !== String(data.payload.id)
+            );
+            saveLocalMessages(state.localMessages);
+            mergeAllMessages();
+            renderMessages();
+          } else if (data.type === 'clear_messages') {
+            state.localMessages = [];
+            clearLocalMessages();
+            mergeAllMessages();
+            renderMessages();
+          }
+        };
+      }
+    }
+
     function startRealtimeListeners() {
       onValue(ref(db, 'illegal_room/members'), (snapshot) => {
         const val = snapshot.val() || {};
-        state.members = Object.values(val)
-          .map((item) => item && item.name ? String(item.name).trim() : '')
-          .filter(Boolean);
+        state.firebaseMembers = Object.values(val)
+          .filter((item) => item && item.name)
+          .map((item) => ({
+            name: String(item.name).trim(),
+            joinedAt: Number(item.joinedAt || 0),
+            lastSeen: Number(item.lastSeen || item.joinedAt || 0),
+          }));
         renderMembers();
       });
 
       onValue(ref(db, 'illegal_room/messages'), (snapshot) => {
         const val = snapshot.val() || {};
         state.firebaseMessages = Object.entries(val)
-          .map(([id, item]) => ({ id, ...item }));
+          .map(([key, item]) => ({ id: (item && item.id) || key, ...item }));
         mergeAllMessages();
         renderMessages();
       });
@@ -1718,6 +1900,7 @@
       clearLocalMessages();
       mergeAllMessages();
       renderMessages();
+      broadcastEvent('clear_messages', {});
       try {
         await remove(ref(db, 'illegal_room/messages'));
       } catch (err) {}
@@ -1751,6 +1934,7 @@
 
     initSiteLinks();
     mergeAllMessages();
+    startPresenceHeartbeat();
     startRealtimeListeners();
     restoreSavedNickIfPresent();
     applyWorkspaceVisibility();
