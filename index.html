@@ -89,7 +89,7 @@
         </div>
         <div>
           <h1 class="font-display text-base font-bold tracking-wide text-white sm:text-lg">สิ่งผิดกฎหมาย</h1>
-          <p class="text-[11px] text-zinc-300/80">พื้นที่พูดคุย • 1 เครื่องต่อ 1 การเข้าใช้งาน</p>
+          <p class="text-[11px] text-zinc-300/80">พื้นที่พูดคุย • แชทรวมและแชทส่วนตัว</p>
         </div>
       </div>
 
@@ -138,7 +138,7 @@
           <div class="absolute right-4 bottom-4 left-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <span class="rounded-md bg-black/65 px-2.5 py-1 text-[11px] font-medium text-amber-300 backdrop-blur-sm">
-                1 เครื่องเข้าได้ต่อ 1 การเข้าใช้งาน
+                ต้องตั้งชื่อเล่นก่อนเข้าใช้งาน
               </span>
               <h2 class="font-display mt-1.5 text-xl font-bold text-white sm:text-2xl">สิ่งผิดกฎหมาย</h2>
             </div>
@@ -237,9 +237,9 @@
           </div>
 
           <div class="mt-5 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-xs text-zinc-300">
-            <div class="font-semibold text-amber-200">กฎ 1 เครื่องต่อ 1 การเข้าใช้งาน</div>
+            <div class="font-semibold text-amber-200">สิทธิ์ไมค์และกล้อง</div>
             <p class="mt-1 leading-relaxed text-zinc-400">
-              เครื่องนี้ผูกกับชื่อเล่นของคุณแล้ว หากต้องการเปลี่ยนชื่อหรือให้เครื่องอื่นใช้ชื่อนี้ ต้องกด <strong class="text-rose-300">ออกจากห้อง</strong> ก่อน
+              เมื่อกด <strong class="text-emerald-300">โทรคุย</strong> หรือ <strong class="text-sky-300">เปิดกล้อง</strong> ให้กด <strong class="text-white">อนุญาต (Allow)</strong> บนหน้าต่างเบราว์เซอร์
             </p>
             <button
               id="requestMediaPermBtn"
@@ -513,44 +513,27 @@
 
     const EXPECTED_CODE = ['5', '5', '5'].join('');
     const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
-    const DEVICE_STORAGE_KEY = 'illegal_room_device_id_v1';
-    const SESSION_STORAGE_KEY = 'illegal_room_session_v1';
+    const SESSION_STORAGE_KEY = 'illegal_room_nick_v1';
 
-    function getOrCreateDeviceId() {
+    function saveSavedNick(nick) {
       try {
-        let existing = localStorage.getItem(DEVICE_STORAGE_KEY);
-        if (existing && existing.length >= 8) return existing;
-        const generated = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-        localStorage.setItem(DEVICE_STORAGE_KEY, generated);
-        return generated;
-      } catch (e) {
-        return `dev_fallback_${Date.now().toString(36)}`;
-      }
-    }
-
-    function saveLocalSession(nick, deviceId) {
-      try {
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ nickname: nick, deviceId }));
+        localStorage.setItem(SESSION_STORAGE_KEY, nick);
       } catch (e) {}
     }
 
-    function clearLocalSession() {
+    function clearSavedNick() {
       try {
         localStorage.removeItem(SESSION_STORAGE_KEY);
       } catch (e) {}
     }
 
-    function readLocalSession() {
+    function readSavedNick() {
       try {
-        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-        if (!raw) return null;
-        return JSON.parse(raw);
+        return localStorage.getItem(SESSION_STORAGE_KEY) || '';
       } catch (e) {
-        return null;
+        return '';
       }
     }
-
-    const DEVICE_ID = getOrCreateDeviceId();
 
     const state = {
       nickname: '',
@@ -588,7 +571,6 @@
     const roomPasscodeInput = document.getElementById('roomPasscodeInput');
     const nicknameError = document.getElementById('nicknameError');
     const passcodeError = document.getElementById('passcodeError');
-    const confirmEntryBtn = document.getElementById('confirmEntryBtn');
 
     const directSiteLink = document.getElementById('directSiteLink');
     const entryLinkText = document.getElementById('entryLinkText');
@@ -745,39 +727,18 @@
       return `dm_${pair[0]}__${pair[1]}`;
     }
 
-    function checkAndClaimSingleDeviceSlot(nick) {
+    function registerMemberInFirebase(nick) {
       const clean = String(nick || '').trim();
       const key = sanitizeMemberKey(clean);
-      if (!clean || !key) return { ok: false, reason: 'ชื่อเล่นไม่ถูกต้อง' };
-
-      const existingMember = state.members.find((m) => m.key === key);
-      if (existingMember && existingMember.deviceId && existingMember.deviceId !== DEVICE_ID) {
-        return {
-          ok: false,
-          reason: `ชื่อ "${clean}" กำลังถูกใช้งานอยู่บนเครื่องอื่น (1 เครื่องต่อ 1 การเข้าใช้งาน)`,
-        };
-      }
-
-      const myOtherSlots = state.members.filter(
-        (m) => m.deviceId === DEVICE_ID && m.key !== key
-      );
-      myOtherSlots.forEach((slot) => {
-        remove(ref(db, `illegal_room/members/${slot.key}`)).catch(() => {});
-      });
-
+      if (!clean || !key) return;
       const memberRef = ref(db, `illegal_room/members/${key}`);
       set(memberRef, {
         name: clean,
-        deviceId: DEVICE_ID,
         joinedAt: Date.now(),
       }).catch(() => {});
-
       try {
         onDisconnect(memberRef).remove().catch(() => {});
       } catch (e) {}
-
-      saveLocalSession(clean, DEVICE_ID);
-      return { ok: true, value: clean };
     }
 
     function removeMemberFromFirebase(nick) {
@@ -868,12 +829,12 @@
       memberCountBadge.textContent = `${state.members.length} คน`;
 
       nickSuggestions.innerHTML = state.members
-        .filter((m) => m.name.toLowerCase() !== state.nickname.toLowerCase())
-        .map((m) => `<option value="${escapeHTML(m.name)}"></option>`)
+        .filter((m) => m.toLowerCase() !== state.nickname.toLowerCase())
+        .map((m) => `<option value="${escapeHTML(m)}"></option>`)
         .join('');
 
       const otherMembers = state.members.filter(
-        (m) => m.name.toLowerCase() !== state.nickname.toLowerCase()
+        (m) => m.toLowerCase() !== state.nickname.toLowerCase()
       );
 
       if (!otherMembers.length) {
@@ -887,8 +848,7 @@
 
       const currentTarget = recipientInput.value.trim().toLowerCase();
 
-      memberList.innerHTML = otherMembers.map((m) => {
-        const nick = m.name;
+      memberList.innerHTML = otherMembers.map((nick) => {
         const isSelected = currentTarget === nick.toLowerCase();
         return `
           <li>
@@ -1353,13 +1313,13 @@
       let target = recipientInput.value.trim();
       if (!target) {
         const firstOther = state.members.find(
-          (m) => m.name.toLowerCase() !== state.nickname.toLowerCase()
+          (m) => m.toLowerCase() !== state.nickname.toLowerCase()
         );
         if (!firstOther) {
           showToast('ยังไม่มีผู้ใช้อื่นในห้องให้โทรหา', true);
           return;
         }
-        target = firstOther.name;
+        target = firstOther;
         selectPrivateRoomAndFocus(target);
       }
 
@@ -1570,56 +1530,23 @@
       }
     }
 
-    function restoreSavedSessionIfMatches() {
-      const saved = readLocalSession();
-      if (!saved || !saved.nickname || saved.deviceId !== DEVICE_ID) return;
-      const check = validateNickname(saved.nickname);
+    function restoreSavedNickIfPresent() {
+      const saved = readSavedNick();
+      if (!saved) return;
+      const check = validateNickname(saved);
       if (!check.ok) return;
-
-      const key = sanitizeMemberKey(check.value);
-      const existing = state.members.find((m) => m.key === key);
-      if (existing && existing.deviceId && existing.deviceId !== DEVICE_ID) return;
-
       state.nickname = check.value;
       state.unlocked = true;
-      const memberRef = ref(db, `illegal_room/members/${key}`);
-      set(memberRef, {
-        name: check.value,
-        deviceId: DEVICE_ID,
-        joinedAt: Date.now(),
-      }).catch(() => {});
-      try {
-        onDisconnect(memberRef).remove().catch(() => {});
-      } catch (e) {}
+      registerMemberInFirebase(check.value);
       applyWorkspaceVisibility();
     }
 
     function startRealtimeListeners() {
       onValue(ref(db, 'illegal_room/members'), (snapshot) => {
         const val = snapshot.val() || {};
-        state.members = Object.entries(val)
-          .map(([key, item]) => ({
-            key,
-            name: item && item.name ? String(item.name).trim() : '',
-            deviceId: item && item.deviceId ? String(item.deviceId) : '',
-          }))
-          .filter((item) => Boolean(item.name));
-
-        if (!state.unlocked) {
-          restoreSavedSessionIfMatches();
-        } else if (state.nickname) {
-          const myKey = sanitizeMemberKey(state.nickname);
-          const myEntry = state.members.find((m) => m.key === myKey);
-          if (myEntry && myEntry.deviceId && myEntry.deviceId !== DEVICE_ID) {
-            state.unlocked = false;
-            state.nickname = '';
-            clearLocalSession();
-            applyWorkspaceVisibility();
-            showToast('ชื่อเล่นนี้ถูกเข้าใช้งานจากเครื่องอื่นแล้ว', true);
-            return;
-          }
-        }
-
+        state.members = Object.values(val)
+          .map((item) => item && item.name ? String(item.name).trim() : '')
+          .filter(Boolean);
         renderMembers();
       });
 
@@ -1658,20 +1585,15 @@
 
       if (hasError) return;
 
-      const claim = checkAndClaimSingleDeviceSlot(nickCheck.value);
-      if (!claim.ok) {
-        nicknameError.textContent = claim.reason;
-        nicknameError.classList.remove('hidden');
-        return;
-      }
-
-      state.nickname = claim.value;
+      state.nickname = nickCheck.value;
       state.unlocked = true;
+      saveSavedNick(state.nickname);
+      registerMemberInFirebase(state.nickname);
       applyWorkspaceVisibility();
-      showToast(`ยินดีต้อนรับ ${state.nickname} (ผูกกับเครื่องนี้แล้ว)`);
+      showToast(`ยินดีต้อนรับ ${state.nickname}`);
       setTimeout(() => {
         chatInput.focus();
-      }, 40);
+      }, 30);
     });
 
     selectPublicChatBtn.addEventListener('click', selectPublicRoomAndFocus);
@@ -1728,7 +1650,7 @@
       await cleanupCallMedia(true);
       state.unlocked = false;
       state.nickname = '';
-      clearLocalSession();
+      clearSavedNick();
       if (prevNick) {
         removeMemberFromFirebase(prevNick);
       }
@@ -1748,7 +1670,7 @@
 
     initSiteLinks();
     startRealtimeListeners();
-    restoreSavedSessionIfMatches();
+    restoreSavedNickIfPresent();
     applyWorkspaceVisibility();
   </script>
 </body>
