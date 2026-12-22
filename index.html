@@ -518,13 +518,12 @@
 
     const EXPECTED_CODE = ['5', '5', '5'].join('');
     const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
-    const ONLINE_TTL_MS = 45 * 1000;
-    const HEARTBEAT_INTERVAL_MS = 4 * 1000;
-    const SESSION_STORAGE_KEY = 'illegal_room_nick_v4';
-    const DEVICE_SESSION_KEY = 'illegal_room_device_id_v4';
-    const LOCAL_MSG_STORAGE_KEY = 'illegal_room_local_msgs_v4';
-    const PRESENCE_STORAGE_KEY = 'illegal_room_presence_v4';
-    const SHARED_MSGS_STORAGE_KEY = 'illegal_room_shared_msgs_v4';
+    const HEARTBEAT_INTERVAL_MS = 3 * 1000;
+    const SESSION_STORAGE_KEY = 'illegal_room_nick_v5';
+    const DEVICE_SESSION_KEY = 'illegal_room_device_id_v5';
+    const LOCAL_MSG_STORAGE_KEY = 'illegal_room_local_msgs_v5';
+    const PRESENCE_STORAGE_KEY = 'illegal_room_presence_v5';
+    const SHARED_MSGS_STORAGE_KEY = 'illegal_room_shared_msgs_v5';
 
     function getDeviceSessionId() {
       try {
@@ -611,29 +610,13 @@
     }
 
     function recomputeOnlineMembers() {
-      const now = Date.now();
       const map = readPresenceMap();
-      let mapChanged = false;
-
-      Object.entries(map).forEach(([sid, entry]) => {
-        if (!entry || !entry.name || now - Number(entry.lastSeen || 0) > ONLINE_TTL_MS) {
-          delete map[sid];
-          mapChanged = true;
-        }
-      });
-
-      if (mapChanged) {
-        writePresenceMap(map);
-      }
-
       const byNickKey = new Map();
 
       state.firebaseMembers.forEach((m) => {
         const clean = String(m && m.name ? m.name : '').trim();
         const key = sanitizeMemberKey(clean);
-        const lastSeen = Number(m && (m.lastSeen || m.joinedAt) ? (m.lastSeen || m.joinedAt) : 0);
         if (!clean || !key) return;
-        if (lastSeen > 0 && now - lastSeen > ONLINE_TTL_MS) return;
         byNickKey.set(key, clean);
       });
 
@@ -959,7 +942,7 @@
         headerSwitchPublicBtn.classList.remove('hidden');
       } else {
         chatModeHeading.textContent = 'แชทรวม';
-        chatModeSubtext.textContent = 'พิมพ์คุยกันได้ทันทีทั้งแชทรวมและแชทส่วนตัว';
+        chatModeSubtext.textContent = 'ส่งข้อความได้ทันทีทั้งแชทรวมและแชทส่วนตัว';
         selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-amber-400 bg-amber-500/20 px-3.5 py-3 text-left text-sm font-bold text-amber-100 shadow-md shadow-amber-500/10 transition';
         publicRoomBadge.className = 'rounded-lg bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950';
         headerSwitchPublicBtn.classList.add('hidden');
