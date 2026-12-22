@@ -109,7 +109,7 @@
 
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <span id="dbSyncStatusPill" class="rounded-xl border border-white/10 bg-black/50 px-2.5 py-1.5 text-[11px] text-zinc-300">
-          กำลังเชื่อมฐานข้อมูล...
+          โหมดหน้าเว็บสด
         </span>
         <button
           id="copySiteLinkBtn"
@@ -525,8 +525,8 @@
       projectId: "doda-1570f",
       storageBucket: "doda-1570f.firebasestorage.app",
       messagingSenderId: "389621890859",
-      appId: "1:389621890859:web:c62c5e91ecf940c2b50f6e",
-      measurementId: "G-X7SYZME038"
+      appId: "1:389621890859:web:528892a14ea92594b50f6e",
+      measurementId: "G-1WNCSFK19C"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -534,12 +534,17 @@
 
     const EXPECTED_CODE = ['5', '5', '5'].join('');
     const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
-    const HEARTBEAT_INTERVAL_MS = 3 * 1000;
-    const SESSION_STORAGE_KEY = 'illegal_room_nick_v6';
-    const DEVICE_SESSION_KEY = 'illegal_room_device_id_v6';
-    const LOCAL_MSG_STORAGE_KEY = 'illegal_room_local_msgs_v6';
-    const PRESENCE_STORAGE_KEY = 'illegal_room_presence_v6';
-    const SHARED_MSGS_STORAGE_KEY = 'illegal_room_shared_msgs_v6';
+    const HEARTBEAT_INTERVAL_MS = 2 * 1000;
+    const SESSION_STORAGE_KEY = 'illegal_room_nick_v8';
+    const DEVICE_SESSION_KEY = 'illegal_room_device_id_v8';
+    const LOCAL_MSG_STORAGE_KEY = 'illegal_room_local_msgs_v8';
+    const PRESENCE_STORAGE_KEY = 'illegal_room_presence_v8';
+    const SHARED_MSGS_STORAGE_KEY = 'illegal_room_shared_msgs_v8';
+    const CHANNEL_NAME = 'illegal_room_live_channel_v8';
+
+    const liveChannel = typeof BroadcastChannel !== 'undefined'
+      ? new BroadcastChannel(CHANNEL_NAME)
+      : null;
 
     function getDeviceSessionId() {
       try {
@@ -613,7 +618,6 @@
     const state = {
       nickname: '',
       unlocked: false,
-      firebaseConnected: false,
       firebaseMembers: [],
       firebaseMessages: [],
       localMessages: readMessagesArrayFromKey(LOCAL_MSG_STORAGE_KEY),
@@ -621,10 +625,6 @@
       messages: [],
       members: [],
     };
-
-    function encodeFirebasePathSegment(nick) {
-      return encodeURIComponent(String(nick || '').trim().toLowerCase()).replace(/\./g, '%2E');
-    }
 
     function sanitizeMemberKey(nick) {
       return String(nick || '').trim().toLowerCase().replace(/[.#$[\]/]+/g, '_');
@@ -682,6 +682,29 @@
       });
     }
 
+    function broadcastPresenceUpdate(nick, isOnline) {
+      if (!liveChannel) return;
+      try {
+        liveChannel.postMessage({
+          type: 'presence',
+          sessionId: mySessionId,
+          name: String(nick || '').trim(),
+          online: Boolean(isOnline),
+          ts: Date.now(),
+        });
+      } catch (e) {}
+    }
+
+    function broadcastMessagesUpdate(msgs) {
+      if (!liveChannel) return;
+      try {
+        liveChannel.postMessage({
+          type: 'messages',
+          messages: Array.isArray(msgs) ? msgs.slice(-200) : [],
+        });
+      } catch (e) {}
+    }
+
     function updateLocalPresence(nick, isOnline = true) {
       const map = readPresenceMap();
       if (!isOnline || !nick) {
@@ -693,6 +716,7 @@
         };
       }
       writePresenceMap(map);
+      broadcastPresenceUpdate(nick, isOnline);
       recomputeOnlineMembers();
       renderMembers();
     }
@@ -912,9 +936,9 @@
           joinedAt: Date.now(),
           lastSeen: Date.now(),
         });
-        setDbSyncPill('ออนไลน์ซิงก์แล้ว', true, false);
+        setDbSyncPill('ซิงก์ฐานข้อมูลแล้ว', true, false);
       } catch (err) {
-        setDbSyncPill('เช็ก Rules ฐานข้อมูล', false, true);
+        setDbSyncPill('โหมดหน้าเว็บสด', false, false);
       }
       try {
         onDisconnect(memberRef).remove().catch(() => {});
@@ -1162,6 +1186,7 @@
           state.sharedMessages = state.sharedMessages.filter((m) => String(m.id) !== String(msgId));
           writeMessagesArrayToKey(LOCAL_MSG_STORAGE_KEY, state.localMessages);
           writeMessagesArrayToKey(SHARED_MSGS_STORAGE_KEY, state.sharedMessages);
+          broadcastMessagesUpdate(state.sharedMessages);
           mergeAllMessages();
           renderMessages();
           try {
@@ -1202,17 +1227,13 @@
       state.sharedMessages.push(payload);
       writeMessagesArrayToKey(LOCAL_MSG_STORAGE_KEY, state.localMessages);
       writeMessagesArrayToKey(SHARED_MSGS_STORAGE_KEY, state.sharedMessages);
+      broadcastMessagesUpdate(state.sharedMessages);
       mergeAllMessages();
       renderMessages();
 
       try {
         await set(ref(db, `illegal_room/messages/${msgId}`), payload);
-      } catch (err) {
-        setChatStatusMsg(
-          'ส่งขึ้นหน้าจอแล้ว (หากคุยข้ามเครื่องคนละเน็ต ให้เปิด .read/.write เป็น true ใน Firebase Realtime Database Rules)',
-          false
-        );
-      }
+      } catch (err) {}
     }
 
     function stopSnapCamera() {
@@ -1766,6 +1787,35 @@
       applyWorkspaceVisibility();
     }
 
+    function setupBroadcastListeners() {
+      if (!liveChannel) return;
+      liveChannel.onmessage = (event) => {
+        const data = event && event.data;
+        if (!data || typeof data !== 'object') return;
+
+        if (data.type === 'presence') {
+          const map = readPresenceMap();
+          if (data.sessionId && data.sessionId !== mySessionId) {
+            if (!data.online || !data.name) {
+              delete map[data.sessionId];
+            } else {
+              map[data.sessionId] = {
+                name: String(data.name).trim(),
+                lastSeen: Date.now(),
+              };
+            }
+            writePresenceMap(map);
+          }
+          renderMembers();
+        } else if (data.type === 'messages' && Array.isArray(data.messages)) {
+          state.sharedMessages = data.messages;
+          writeMessagesArrayToKey(SHARED_MSGS_STORAGE_KEY, state.sharedMessages);
+          mergeAllMessages();
+          renderMessages();
+        }
+      };
+    }
+
     function startPresenceHeartbeat() {
       setInterval(() => {
         if (state.unlocked && state.nickname) {
@@ -1813,14 +1863,8 @@
     function startRealtimeListeners() {
       onValue(ref(db, '.info/connected'), (snap) => {
         const connected = Boolean(snap.val());
-        state.firebaseConnected = connected;
-        if (connected) {
-          setDbSyncPill('เชื่อมต่อฐานข้อมูลแล้ว', true, false);
-          if (state.unlocked && state.nickname) {
-            registerMemberInFirebase(state.nickname);
-          }
-        } else {
-          setDbSyncPill('ออฟไลน์ / รอเชื่อมต่อ', false, true);
+        if (connected && state.unlocked && state.nickname) {
+          registerMemberInFirebase(state.nickname);
         }
       });
 
@@ -1833,10 +1877,9 @@
             joinedAt: Number(item.joinedAt || 0),
             lastSeen: Number(item.lastSeen || item.joinedAt || 0),
           }));
+        setDbSyncPill('ซิงก์ฐานข้อมูลแล้ว', true, false);
         renderMembers();
-      }, (err) => {
-        setDbSyncPill('อ่านรายชื่อไม่ได้ (เช็ก Rules)', false, true);
-      });
+      }, () => {});
 
       onValue(ref(db, 'illegal_room/messages'), (snapshot) => {
         const val = snapshot.val() || {};
@@ -1920,6 +1963,7 @@
       state.sharedMessages = [];
       writeMessagesArrayToKey(LOCAL_MSG_STORAGE_KEY, []);
       writeMessagesArrayToKey(SHARED_MSGS_STORAGE_KEY, []);
+      broadcastMessagesUpdate([]);
       mergeAllMessages();
       renderMessages();
       try {
@@ -1954,6 +1998,7 @@
       copyToClipboard(getSiteEntryUrl(), 'คัดลอกลิงก์เข้าเว็บเรียบร้อยแล้ว');
     });
 
+    setupBroadcastListeners();
     mergeAllMessages();
     startPresenceHeartbeat();
     startRealtimeListeners();
