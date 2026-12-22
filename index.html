@@ -204,12 +204,13 @@
     <!-- พื้นที่ห้องแชทหลัก -->
     <section id="chatWorkspaceSection" class="hidden">
       <div class="grid gap-5 lg:grid-cols-12">
+        <!-- แถบด้านข้าง: ปุ่มเลือกแชทรวมชัดเจน + รายชื่อแชทส่วนตัว -->
         <aside class="glass-card flex flex-col justify-between rounded-3xl p-5 lg:col-span-4">
           <div>
             <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
               <div>
-                <h2 class="font-display text-base font-bold text-white">ผู้ใช้งานในห้อง</h2>
-                <p class="text-xs text-zinc-400">คลิกชื่อเพื่อเลือกส่งแชทส่วนตัว</p>
+                <h2 class="font-display text-base font-bold text-white">เลือกห้องสนทนา</h2>
+                <p class="text-xs text-zinc-400">กดชื่อเพื่อเข้าแชทส่วนตัวและเด้งพิมพ์ทันที</p>
               </div>
               <span id="memberCountBadge" class="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-200">
                 0 คน
@@ -220,45 +221,163 @@
               <button
                 id="selectPublicChatBtn"
                 type="button"
-                class="flex w-full items-center justify-between rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2.5 text-left text-xs font-semibold text-amber-100 transition hover:bg-amber-500/25"
+                class="flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm font-bold transition"
               >
-                <span>ห้องแชทรวม (ทุกคนเห็น)</span>
-                <span class="rounded bg-black/40 px-2 py-0.5 text-[11px] text-amber-300">สาธารณะ</span>
+                <span class="flex items-center gap-2">
+                  <span>💬</span>
+                  <span>แชทรวม</span>
+                </span>
+                <span id="publicRoomBadge" class="rounded-lg px-2.5 py-0.5 text-[11px]">ทุกคนเห็น</span>
               </button>
             </div>
 
-            <ul id="memberList" class="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1"></ul>
+            <div class="mt-4 mb-2 flex items-center justify-between px-1">
+              <span class="text-xs font-semibold text-zinc-300">แชทส่วนตัวกับคนอื่น</span>
+              <span class="text-[11px] text-zinc-500">แตะเพื่อคุย</span>
+            </div>
+
+            <ul id="memberList" class="max-h-80 space-y-2 overflow-y-auto pr-1"></ul>
           </div>
 
           <div class="mt-5 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-xs text-zinc-300">
-            <div class="font-semibold text-amber-200">วิธีใช้งานแชท</div>
+            <div class="font-semibold text-amber-200">วิธีใช้งาน</div>
             <p class="mt-1 leading-relaxed text-zinc-400">
-              เว้นช่อง <strong class="text-zinc-200">ส่งถึง</strong> ไว้เพื่อคุยใน <strong class="text-zinc-200">แชทรวม</strong> หรือพิมพ์ชื่อเล่นคนที่ต้องการคุยด้วยเพื่อส่ง <strong class="text-amber-300">แชทส่วนตัว</strong>
+              กด <strong class="text-zinc-200">แชทรวม</strong> เพื่อกลับไปคุยรวมได้ตลอด หรือแตะชื่อคนที่ต้องการคุยด้วยเพื่อเข้า <strong class="text-amber-300">แชทส่วนตัว</strong> พร้อมโทรคุยและเปิดกล้องสดได้ทันที
             </p>
           </div>
         </aside>
 
+        <!-- หน้าต่างสนทนา -->
         <div class="glass-card flex min-h-[540px] flex-col justify-between rounded-3xl p-4 sm:p-6 lg:col-span-8">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
-            <div>
-              <h2 id="chatModeHeading" class="font-display text-lg font-bold text-white">แชทรวม</h2>
-              <p id="chatModeSubtext" class="text-xs text-zinc-400">ข้อความจะส่งถึงทุกคนที่อยู่ในห้องนี้</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                id="headerSwitchPublicBtn"
+                type="button"
+                class="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-amber-400/50 hover:text-amber-200"
+              >
+                ← ช่องรวม
+              </button>
+              <div>
+                <h2 id="chatModeHeading" class="font-display text-lg font-bold text-white">แชทรวม</h2>
+                <p id="chatModeSubtext" class="text-xs text-zinc-400">ข้อความจะส่งถึงทุกคนที่อยู่ในห้องนี้</p>
+              </div>
             </div>
-            <button
-              id="clearChatBtn"
-              type="button"
-              class="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-rose-400/45 hover:text-rose-200"
-            >
-              ล้างข้อความ
-            </button>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- ปุ่มโทรคุยและเปิดกล้อง: ใช้งานได้เมื่ออยู่ในแชทส่วนตัว -->
+              <button
+                id="voiceCallBtn"
+                type="button"
+                class="hidden items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+              >
+                <span>📞</span>
+                <span>โทรคุย</span>
+              </button>
+              <button
+                id="videoCallBtn"
+                type="button"
+                class="hidden items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+              >
+                <span>📹</span>
+                <span>เปิดกล้อง</span>
+              </button>
+              <button
+                id="clearChatBtn"
+                type="button"
+                class="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-rose-400/45 hover:text-rose-200"
+              >
+                ล้างข้อความทั้งหมด
+              </button>
+            </div>
           </div>
 
+          <!-- กล่องสายเรียกเข้าแบบเรียลไทม์ -->
+          <div
+            id="incomingCallBanner"
+            class="mt-3 hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/50 bg-emerald-950/60 px-4 py-3"
+          >
+            <div class="text-xs sm:text-sm">
+              <span class="font-bold text-emerald-200" id="incomingCallerName"></span>
+              <span class="text-zinc-200" id="incomingCallTypeLabel"> กำลังโทรหาคุณ...</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="acceptCallBtn"
+                type="button"
+                class="rounded-xl bg-emerald-400 px-3.5 py-1.5 text-xs font-bold text-zinc-950 transition hover:bg-emerald-300"
+              >
+                รับสาย
+              </button>
+              <button
+                id="declineCallBtn"
+                type="button"
+                class="rounded-xl bg-rose-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-rose-400"
+              >
+                วางสาย
+              </button>
+            </div>
+          </div>
+
+          <!-- กล่องแสดงสายโทรคุยและวิดีโอคอลสด -->
+          <div
+            id="callStagePanel"
+            class="mt-3 hidden rounded-2xl border border-white/15 bg-zinc-950/90 p-3.5"
+          >
+            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400"></span>
+                <span id="callStatusText" class="font-semibold text-white">กำลังเชื่อมต่อสาย...</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  id="toggleMicBtn"
+                  type="button"
+                  class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/20"
+                >
+                  ปิดไมค์
+                </button>
+                <button
+                  id="toggleCamBtn"
+                  type="button"
+                  class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white hover:bg-white/20"
+                >
+                  เปิด/ปิดกล้อง
+                </button>
+                <button
+                  id="hangupCallBtn"
+                  type="button"
+                  class="rounded-lg bg-rose-500 px-3 py-1 text-xs font-bold text-white hover:bg-rose-400"
+                >
+                  วางสาย
+                </button>
+              </div>
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="relative overflow-hidden rounded-xl border border-white/10 bg-black aspect-video flex items-center justify-center">
+                <video id="remoteVideo" autoplay playsinline class="h-full w-full object-cover"></video>
+                <span class="pointer-events-none absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[11px] text-zinc-200">
+                  อีกฝ่าย
+                </span>
+              </div>
+              <div class="relative overflow-hidden rounded-xl border border-white/10 bg-black aspect-video flex items-center justify-center">
+                <video id="localVideo" autoplay playsinline muted class="h-full w-full object-cover"></video>
+                <span class="pointer-events-none absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[11px] text-amber-200">
+                  กล้องของคุณ
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- กล่องข้อความ -->
           <div
             id="messagesContainer"
             class="my-4 flex-1 space-y-2.5 overflow-y-auto rounded-2xl border border-white/10 bg-black/55 p-3.5 sm:p-4"
             aria-live="polite"
           ></div>
 
+          <!-- ฟอร์มส่งข้อความ -->
           <form id="messageForm" class="space-y-3 border-t border-white/10 pt-4">
             <div class="grid gap-3 sm:grid-cols-12">
               <div class="sm:col-span-4">
@@ -317,6 +436,7 @@
       ref,
       push,
       onValue,
+      onChildAdded,
       set,
       remove,
       onDisconnect
@@ -368,6 +488,19 @@
       members: [],
     };
 
+    // ตัวแปรสำหรับ WebRTC โทรคุยและเปิดกล้องระหว่างแชทส่วนตัว
+    const rtcConfig = {
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+    };
+    let peerConnection = null;
+    let localStream = null;
+    let activeCallPeer = '';
+    let activeCallRoomId = '';
+    let activeCallVideoEnabled = false;
+    let micMuted = false;
+    let pendingIncomingCall = null;
+    let callSignalUnsubs = [];
+
     const entryGateSection = document.getElementById('entryGateSection');
     const chatWorkspaceSection = document.getElementById('chatWorkspaceSection');
     const entryForm = document.getElementById('entryForm');
@@ -388,7 +521,25 @@
     const memberCountBadge = document.getElementById('memberCountBadge');
     const memberList = document.getElementById('memberList');
     const selectPublicChatBtn = document.getElementById('selectPublicChatBtn');
+    const publicRoomBadge = document.getElementById('publicRoomBadge');
+    const headerSwitchPublicBtn = document.getElementById('headerSwitchPublicBtn');
     const nickSuggestions = document.getElementById('nickSuggestions');
+
+    const voiceCallBtn = document.getElementById('voiceCallBtn');
+    const videoCallBtn = document.getElementById('videoCallBtn');
+    const incomingCallBanner = document.getElementById('incomingCallBanner');
+    const incomingCallerName = document.getElementById('incomingCallerName');
+    const incomingCallTypeLabel = document.getElementById('incomingCallTypeLabel');
+    const acceptCallBtn = document.getElementById('acceptCallBtn');
+    const declineCallBtn = document.getElementById('declineCallBtn');
+
+    const callStagePanel = document.getElementById('callStagePanel');
+    const callStatusText = document.getElementById('callStatusText');
+    const toggleMicBtn = document.getElementById('toggleMicBtn');
+    const toggleCamBtn = document.getElementById('toggleCamBtn');
+    const hangupCallBtn = document.getElementById('hangupCallBtn');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const localVideo = document.getElementById('localVideo');
 
     const chatModeHeading = document.getElementById('chatModeHeading');
     const chatModeSubtext = document.getElementById('chatModeSubtext');
@@ -527,6 +678,11 @@
       return String(nick || '').trim().toLowerCase().replace(/[.#$[\]/]+/g, '_');
     }
 
+    function buildDmRoomId(userA, userB) {
+      const pair = [sanitizeMemberKey(userA), sanitizeMemberKey(userB)].sort();
+      return `dm_${pair[0]}__${pair[1]}`;
+    }
+
     async function registerMemberInFirebase(nick) {
       const clean = String(nick || '').trim();
       const key = sanitizeMemberKey(clean);
@@ -581,13 +737,52 @@
 
     function updateChatModeHeader() {
       const target = recipientInput.value.trim();
-      if (target) {
-        chatModeHeading.textContent = `แชทส่วนตัวถึง ${target}`;
-        chatModeSubtext.textContent = `ส่งข้อความเฉพาะถึง "${target}"`;
+      const isPrivate = Boolean(target);
+
+      if (isPrivate) {
+        chatModeHeading.textContent = `แชทส่วนตัวกับ ${target}`;
+        chatModeSubtext.textContent = `คุยส่วนตัวเฉพาะกับ "${target}" • กดปุ่มโทรคุยหรือเปิดกล้องด้านขวาได้`;
+        selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-left text-sm font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:bg-white/5';
+        publicRoomBadge.className = 'rounded-lg bg-white/10 px-2.5 py-0.5 text-[11px] text-zinc-400';
+        headerSwitchPublicBtn.classList.remove('hidden');
+        voiceCallBtn.classList.remove('hidden');
+        voiceCallBtn.classList.add('inline-flex');
+        videoCallBtn.classList.remove('hidden');
+        videoCallBtn.classList.add('inline-flex');
       } else {
         chatModeHeading.textContent = 'แชทรวม';
         chatModeSubtext.textContent = 'ข้อความจะส่งถึงทุกคนที่อยู่ในห้องนี้';
+        selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-amber-400 bg-amber-500/20 px-4 py-3 text-left text-sm font-bold text-amber-100 shadow-md shadow-amber-500/10 transition';
+        publicRoomBadge.className = 'rounded-lg bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950';
+        headerSwitchPublicBtn.classList.add('hidden');
+        voiceCallBtn.classList.add('hidden');
+        voiceCallBtn.classList.remove('inline-flex');
+        videoCallBtn.classList.add('hidden');
+        videoCallBtn.classList.remove('inline-flex');
       }
+    }
+
+    function selectPrivateRoomAndFocus(nick) {
+      const clean = String(nick || '').trim();
+      if (!clean || clean.toLowerCase() === state.nickname.toLowerCase()) return;
+      recipientInput.value = clean;
+      updateChatModeHeader();
+      renderMembers();
+      renderMessages();
+      // เด้งโฟกัสไปที่ช่องพิมพ์ข้อความถัดไปทันที
+      setTimeout(() => {
+        chatInput.focus();
+      }, 30);
+    }
+
+    function selectPublicRoomAndFocus() {
+      recipientInput.value = '';
+      updateChatModeHeader();
+      renderMembers();
+      renderMessages();
+      setTimeout(() => {
+        chatInput.focus();
+      }, 30);
     }
 
     function renderMembers() {
@@ -598,10 +793,14 @@
         .map((m) => `<option value="${escapeHTML(m)}"></option>`)
         .join('');
 
-      if (!state.members.length) {
+      const otherMembers = state.members.filter(
+        (m) => m.toLowerCase() !== state.nickname.toLowerCase()
+      );
+
+      if (!otherMembers.length) {
         memberList.innerHTML = `
           <li class="rounded-xl border border-dashed border-white/10 bg-black/35 px-3.5 py-4 text-center text-xs text-zinc-500">
-            ยังไม่มีรายชื่อผู้ใช้งานในห้อง
+            ยังไม่มีผู้ใช้อื่นในห้องตอนนี้
           </li>
         `;
         return;
@@ -609,44 +808,37 @@
 
       const currentTarget = recipientInput.value.trim().toLowerCase();
 
-      memberList.innerHTML = state.members.map((nick) => {
-        const isMe = nick.toLowerCase() === state.nickname.toLowerCase();
-        const isSelected = !isMe && currentTarget === nick.toLowerCase();
+      memberList.innerHTML = otherMembers.map((nick) => {
+        const isSelected = currentTarget === nick.toLowerCase();
         return `
           <li>
             <button
               type="button"
               data-nick="${escapeHTML(nick)}"
-              ${isMe ? 'disabled' : ''}
-              class="member-nick-btn flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
+              class="member-nick-btn flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left text-sm transition ${
                 isSelected
-                  ? 'border-amber-400 bg-amber-500/20 font-semibold text-amber-100'
-                  : isMe
-                    ? 'cursor-default border-white/10 bg-zinc-900/70 text-zinc-200'
-                    : 'border-white/10 bg-black/45 text-zinc-200 hover:border-amber-400/40 hover:bg-white/5'
+                  ? 'border-amber-400 bg-amber-500/20 font-bold text-amber-100 shadow-md shadow-amber-500/10'
+                  : 'border-white/10 bg-black/50 text-zinc-200 hover:border-amber-400/50 hover:bg-white/10'
               }"
             >
-              <span class="truncate">${escapeHTML(nick)}</span>
-              <span class="ml-2 shrink-0 rounded-md px-2 py-0.5 text-[10px] ${
-                isMe
-                  ? 'bg-emerald-500/15 text-emerald-300'
-                  : isSelected
-                    ? 'bg-amber-400 text-zinc-950 font-bold'
-                    : 'bg-white/10 text-zinc-400'
-              }">${isMe ? 'คุณ' : isSelected ? 'กำลังแชทส่วนตัว' : 'แชทส่วนตัว'}</span>
+              <span class="flex items-center gap-2 truncate">
+                <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"></span>
+                <span class="truncate">${escapeHTML(nick)}</span>
+              </span>
+              <span class="ml-2 shrink-0 rounded-lg px-2.5 py-0.5 text-[11px] ${
+                isSelected
+                  ? 'bg-amber-400 text-zinc-950 font-bold'
+                  : 'bg-white/10 text-amber-200'
+              }">${isSelected ? 'กำลังคุย' : 'แชทส่วนตัว'}</span>
             </button>
           </li>
         `;
       }).join('');
 
-      document.querySelectorAll('.member-nick-btn:not([disabled])').forEach((btn) => {
+      document.querySelectorAll('.member-nick-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const clickedNick = btn.getAttribute('data-nick') || '';
-          recipientInput.value = clickedNick;
-          updateChatModeHeader();
-          renderMembers();
-          renderMessages();
-          chatInput.focus();
+          selectPrivateRoomAndFocus(clickedNick);
         });
       });
     }
@@ -654,12 +846,23 @@
     function renderMessages() {
       if (!state.unlocked) return;
 
-      const visible = state.messages.filter(isMessageVisibleToCurrentUser);
+      const target = recipientInput.value.trim().toLowerCase();
+      const me = state.nickname.toLowerCase();
+
+      const visible = state.messages.filter((msg) => {
+        if (!isMessageVisibleToCurrentUser(msg)) return false;
+        const sender = String(msg.sender || '').toLowerCase();
+        const to = String(msg.recipient || '').trim().toLowerCase();
+        if (!target) {
+          return true;
+        }
+        return (sender === me && to === target) || (sender === target && to === me);
+      });
 
       if (!visible.length) {
         messagesContainer.innerHTML = `
           <div class="flex h-full min-h-[260px] flex-col items-center justify-center text-center text-xs text-zinc-500">
-            <p>ยังไม่มีข้อความในห้องนี้</p>
+            <p>${target ? `ยังไม่มีข้อความส่วนตัวกับ ${escapeHTML(recipientInput.value.trim())}` : 'ยังไม่มีข้อความในห้องแชทรวม'}</p>
             <p class="mt-1 text-[11px] text-zinc-600">พิมพ์ข้อความด้านล่างเพื่อเริ่มสนทนาได้เลย</p>
           </div>
         `;
@@ -682,17 +885,22 @@
         }
         lastTimestamp = ts;
 
-        const isMine = String(msg.sender || '').toLowerCase() === state.nickname.toLowerCase();
+        const isMine = String(msg.sender || '').toLowerCase() === me;
         const isPrivate = Boolean(String(msg.recipient || '').trim());
 
         chunks.push(`
-          <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+          <div class="group flex flex-col ${isMine ? 'items-end' : 'items-start'}">
             <div class="mb-1 flex items-center gap-1.5 px-1 text-[11px] text-zinc-400">
               <span class="font-semibold ${isMine ? 'text-amber-300' : 'text-zinc-200'}">${escapeHTML(msg.sender)}</span>
               ${
                 isPrivate
                   ? `<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">ส่วนตัว → ${escapeHTML(msg.recipient)}</span>`
                   : `<span class="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">รวม</span>`
+              }
+              ${
+                isMine && msg.id
+                  ? `<button type="button" data-msg-id="${escapeHTML(msg.id)}" class="delete-msg-btn rounded px-1.5 py-0.5 text-[10px] font-medium text-rose-300/80 transition hover:bg-rose-500/20 hover:text-rose-200">ลบ</button>`
+                  : ''
               }
             </div>
             <div
@@ -713,7 +921,300 @@
 
       messagesContainer.innerHTML = chunks.join('');
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+      document.querySelectorAll('.delete-msg-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const msgId = btn.getAttribute('data-msg-id');
+          if (!msgId) return;
+          try {
+            await remove(ref(db, `illegal_room/messages/${msgId}`));
+            showToast('ลบข้อความแล้ว');
+          } catch (err) {
+            showToast('ลบข้อความไม่สำเร็จ', true);
+          }
+        });
+      });
     }
+
+    // ระบบโทรคุยและเปิดกล้องสด (WebRTC + Firebase Realtime Database)
+    function clearCallListeners() {
+      callSignalUnsubs.forEach((fn) => {
+        try {
+          if (typeof fn === 'function') fn();
+        } catch (e) {}
+      });
+      callSignalUnsubs = [];
+    }
+
+    async function cleanupCallMedia(remoteToo = true) {
+      clearCallListeners();
+      if (peerConnection) {
+        try {
+          peerConnection.close();
+        } catch (e) {}
+        peerConnection = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((track) => {
+          try {
+            track.stop();
+          } catch (e) {}
+        });
+        localStream = null;
+      }
+      if (localVideo) localVideo.srcObject = null;
+      if (remoteVideo) remoteVideo.srcObject = null;
+      callStagePanel.classList.add('hidden');
+      incomingCallBanner.classList.add('hidden');
+
+      if (remoteToo && activeCallRoomId) {
+        try {
+          await remove(ref(db, `illegal_room/calls/${activeCallRoomId}`));
+        } catch (e) {}
+      }
+      activeCallPeer = '';
+      activeCallRoomId = '';
+      activeCallVideoEnabled = false;
+      micMuted = false;
+      pendingIncomingCall = null;
+      toggleMicBtn.textContent = 'ปิดไมค์';
+    }
+
+    async function setupPeerConnection(roomId, isCaller) {
+      const pc = new RTCPeerConnection(rtcConfig);
+      peerConnection = pc;
+
+      if (localStream) {
+        localStream.getTracks().forEach((track) => {
+          pc.addTrack(track, localStream);
+        });
+      }
+
+      pc.ontrack = (event) => {
+        if (event.streams && event.streams[0]) {
+          remoteVideo.srcObject = event.streams[0];
+        }
+      };
+
+      const candidatePath = isCaller
+        ? `illegal_room/calls/${roomId}/callerCandidates`
+        : `illegal_room/calls/${roomId}/calleeCandidates`;
+      const remoteCandidatePath = isCaller
+        ? `illegal_room/calls/${roomId}/calleeCandidates`
+        : `illegal_room/calls/${roomId}/callerCandidates`;
+
+      pc.onicecandidate = async (event) => {
+        if (event.candidate) {
+          try {
+            await push(ref(db, candidatePath), event.candidate.toJSON());
+          } catch (e) {}
+        }
+      };
+
+      const unsubCand = onChildAdded(ref(db, remoteCandidatePath), async (snap) => {
+        const candData = snap.val();
+        if (candData && peerConnection && peerConnection.remoteDescription) {
+          try {
+            await peerConnection.addIceCandidate(new RTCIceCandidate(candData));
+          } catch (e) {}
+        }
+      });
+      callSignalUnsubs.push(unsubCand);
+
+      const unsubCallNode = onValue(ref(db, `illegal_room/calls/${roomId}`), async (snap) => {
+        const val = snap.val();
+        if (!val) {
+          if (activeCallRoomId === roomId) {
+            await cleanupCallMedia(false);
+            showToast('วางสายแล้ว');
+          }
+          return;
+        }
+        if (isCaller && val.answer && peerConnection && !peerConnection.currentRemoteDescription) {
+          try {
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(val.answer));
+            callStatusText.textContent = activeCallVideoEnabled
+              ? `กำลังเปิดกล้องคุยกับ ${activeCallPeer}`
+              : `กำลังโทรคุยกับ ${activeCallPeer}`;
+          } catch (e) {}
+        }
+      });
+      callSignalUnsubs.push(unsubCallNode);
+
+      return pc;
+    }
+
+    async function startPrivateCall(withVideo) {
+      const target = recipientInput.value.trim();
+      if (!target) {
+        showToast('กรุณาเลือกชื่อคนที่ต้องการคุยส่วนตัวก่อน', true);
+        return;
+      }
+      if (target.toLowerCase() === state.nickname.toLowerCase()) {
+        showToast('ไม่สามารถโทรหาชื่อเล่นตัวเองได้', true);
+        return;
+      }
+
+      if (activeCallRoomId) {
+        await cleanupCallMedia(true);
+      }
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: withVideo,
+        });
+      } catch (err) {
+        showToast('ไม่สามารถเข้าถึงไมโครโฟนหรือกล้องได้ กรุณาอนุญาตสิทธิ์ในเบราว์เซอร์', true);
+        return;
+      }
+
+      localVideo.srcObject = localStream;
+      activeCallPeer = target;
+      activeCallRoomId = buildDmRoomId(state.nickname, target);
+      activeCallVideoEnabled = withVideo;
+      micMuted = false;
+      toggleMicBtn.textContent = 'ปิดไมค์';
+
+      callStagePanel.classList.remove('hidden');
+      callStatusText.textContent = withVideo
+        ? `กำลังโทรและเปิดกล้องหา ${target}...`
+        : `กำลังโทรหา ${target}...`;
+
+      const pc = await setupPeerConnection(activeCallRoomId, true);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      await set(ref(db, `illegal_room/calls/${activeCallRoomId}`), {
+        caller: state.nickname,
+        callee: target,
+        withVideo,
+        offer: {
+          type: offer.type,
+          sdp: offer.sdp,
+        },
+        createdAt: Date.now(),
+      });
+    }
+
+    function listenForIncomingCalls() {
+      onValue(ref(db, 'illegal_room/calls'), (snapshot) => {
+        if (!state.unlocked || !state.nickname) return;
+        const val = snapshot.val() || {};
+        const me = state.nickname.toLowerCase();
+
+        const incomingEntry = Object.entries(val).find(([roomId, callObj]) => {
+          if (!callObj || !callObj.offer || callObj.answer) return false;
+          const calleeLower = String(callObj.callee || '').toLowerCase();
+          const callerLower = String(callObj.caller || '').toLowerCase();
+          return calleeLower === me && callerLower !== me && roomId !== activeCallRoomId;
+        });
+
+        if (incomingEntry) {
+          const [roomId, callObj] = incomingEntry;
+          pendingIncomingCall = { roomId, ...callObj };
+          incomingCallerName.textContent = callObj.caller || 'ผู้ใช้อื่น';
+          incomingCallTypeLabel.textContent = callObj.withVideo
+            ? ' กำลังโทรและเปิดกล้องหาคุณ...'
+            : ' กำลังโทรหาคุณ...';
+          incomingCallBanner.classList.remove('hidden');
+          incomingCallBanner.classList.add('flex');
+        } else {
+          pendingIncomingCall = null;
+          incomingCallBanner.classList.add('hidden');
+          incomingCallBanner.classList.remove('flex');
+        }
+      });
+    }
+
+    acceptCallBtn.addEventListener('click', async () => {
+      if (!pendingIncomingCall) return;
+      const callInfo = pendingIncomingCall;
+      incomingCallBanner.classList.add('hidden');
+      incomingCallBanner.classList.remove('flex');
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: Boolean(callInfo.withVideo),
+        });
+      } catch (err) {
+        showToast('ไม่สามารถเปิดไมค์หรือกล้องเพื่อรับสายได้', true);
+        return;
+      }
+
+      selectPrivateRoomAndFocus(callInfo.caller);
+      localVideo.srcObject = localStream;
+      activeCallPeer = callInfo.caller;
+      activeCallRoomId = callInfo.roomId;
+      activeCallVideoEnabled = Boolean(callInfo.withVideo);
+      micMuted = false;
+      toggleMicBtn.textContent = 'ปิดไมค์';
+
+      callStagePanel.classList.remove('hidden');
+      callStatusText.textContent = activeCallVideoEnabled
+        ? `กำลังเปิดกล้องคุยกับ ${activeCallPeer}`
+        : `กำลังโทรคุยกับ ${activeCallPeer}`;
+
+      const pc = await setupPeerConnection(activeCallRoomId, false);
+      await pc.setRemoteDescription(new RTCSessionDescription(callInfo.offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      await set(ref(db, `illegal_room/calls/${activeCallRoomId}/answer`), {
+        type: answer.type,
+        sdp: answer.sdp,
+      });
+    });
+
+    declineCallBtn.addEventListener('click', async () => {
+      if (!pendingIncomingCall) return;
+      const roomId = pendingIncomingCall.roomId;
+      pendingIncomingCall = null;
+      incomingCallBanner.classList.add('hidden');
+      incomingCallBanner.classList.remove('flex');
+      try {
+        await remove(ref(db, `illegal_room/calls/${roomId}`));
+      } catch (e) {}
+    });
+
+    toggleMicBtn.addEventListener('click', () => {
+      if (!localStream) return;
+      micMuted = !micMuted;
+      localStream.getAudioTracks().forEach((t) => {
+        t.enabled = !micMuted;
+      });
+      toggleMicBtn.textContent = micMuted ? 'เปิดไมค์' : 'ปิดไมค์';
+    });
+
+    toggleCamBtn.addEventListener('click', async () => {
+      if (!peerConnection || !localStream) return;
+      const existingVideo = localStream.getVideoTracks()[0];
+      if (existingVideo) {
+        existingVideo.enabled = !existingVideo.enabled;
+        showToast(existingVideo.enabled ? 'เปิดกล้องแล้ว' : 'ปิดกล้องแล้ว');
+      } else {
+        try {
+          const camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+          const newVideoTrack = camStream.getVideoTracks()[0];
+          localStream.addTrack(newVideoTrack);
+          peerConnection.addTrack(newVideoTrack, localStream);
+          localVideo.srcObject = localStream;
+          activeCallVideoEnabled = true;
+          showToast('เปิดกล้องเพิ่มเติมแล้ว');
+        } catch (e) {
+          showToast('ไม่สามารถเปิดกล้องได้', true);
+        }
+      }
+    });
+
+    hangupCallBtn.addEventListener('click', async () => {
+      await cleanupCallMedia(true);
+      showToast('วางสายแล้ว');
+    });
+
+    voiceCallBtn.addEventListener('click', () => startPrivateCall(false));
+    videoCallBtn.addEventListener('click', () => startPrivateCall(true));
 
     function applyWorkspaceVisibility() {
       if (state.unlocked && state.nickname) {
@@ -751,6 +1252,8 @@
           .sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
         renderMessages();
       });
+
+      listenForIncomingCalls();
     }
 
     entryForm.addEventListener('submit', async (e) => {
@@ -788,16 +1291,13 @@
       await registerMemberInFirebase(state.nickname);
       applyWorkspaceVisibility();
       showToast(`ยินดีต้อนรับ ${state.nickname}`);
-      chatInput.focus();
+      setTimeout(() => {
+        chatInput.focus();
+      }, 40);
     });
 
-    selectPublicChatBtn.addEventListener('click', () => {
-      recipientInput.value = '';
-      updateChatModeHeader();
-      renderMembers();
-      renderMessages();
-      chatInput.focus();
-    });
+    selectPublicChatBtn.addEventListener('click', selectPublicRoomAndFocus);
+    headerSwitchPublicBtn.addEventListener('click', selectPublicRoomAndFocus);
 
     recipientInput.addEventListener('input', () => {
       updateChatModeHeader();
@@ -846,6 +1346,7 @@
 
     leaveRoomBtn.addEventListener('click', async () => {
       const prevNick = state.nickname;
+      await cleanupCallMedia(true);
       state.unlocked = false;
       state.nickname = '';
       try {
