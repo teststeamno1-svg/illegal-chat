@@ -21,7 +21,6 @@
     };
   </script>
   <style>
-    /* พื้นหลังเต็มจอด้วยรูป d4f515e5-c322-4bfa-a70c-b97dc078ed88.jpg พร้อมชั้นฟิล์มมืดให้อ่านข้อความชัดเจน */
     body {
       font-family: "Noto Sans Thai", sans-serif;
       background-color: #07080b;
@@ -75,7 +74,6 @@
   </style>
 </head>
 <body class="bg-photo-layer relative antialiased selection:bg-amber-400/30 selection:text-amber-200">
-  <!-- ชั้นฟิล์มมืดทับพื้นหลังรูป d4f515e5-c322-4bfa-a70c-b97dc078ed88.jpg -->
   <div class="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-black/75 via-black/70 to-black/85" aria-hidden="true"></div>
 
   <!-- แถบด้านบน -->
@@ -128,7 +126,7 @@
   </header>
 
   <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-    <!-- ขั้นตอนเข้าใช้งาน: ตั้งชื่อเล่นจริงและกรอกรหัสผ่านเข้าห้อง (ไม่แสดงรหัสบนหน้าเว็บ) -->
+    <!-- หน้าตั้งชื่อเล่นและกรอกรหัสผ่านเข้าห้อง -->
     <section id="entryGateSection" class="mx-auto max-w-3xl">
       <div class="glass-card overflow-hidden rounded-3xl">
         <div class="relative h-44 w-full overflow-hidden border-b border-white/10 sm:h-52">
@@ -203,10 +201,9 @@
       </div>
     </section>
 
-    <!-- พื้นที่ห้องแชทหลัก (แสดงหลังตั้งชื่อเล่นและยืนยันรหัสผ่านสำเร็จ) -->
+    <!-- พื้นที่ห้องแชทหลัก -->
     <section id="chatWorkspaceSection" class="hidden">
       <div class="grid gap-5 lg:grid-cols-12">
-        <!-- แถบด้านข้าง: แสดงเฉพาะชื่อเล่นจริงของผู้ใช้งานที่เข้ามา (ไม่มีบอท) -->
         <aside class="glass-card flex flex-col justify-between rounded-3xl p-5 lg:col-span-4">
           <div>
             <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
@@ -230,9 +227,7 @@
               </button>
             </div>
 
-            <ul id="memberList" class="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
-              <!-- รายชื่อเล่นจริงของผู้ใช้งานจะถูกเรนเดอร์ที่นี่ -->
-            </ul>
+            <ul id="memberList" class="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1"></ul>
           </div>
 
           <div class="mt-5 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-xs text-zinc-300">
@@ -243,7 +238,6 @@
           </div>
         </aside>
 
-        <!-- หน้าต่างสนทนา -->
         <div class="glass-card flex min-h-[540px] flex-col justify-between rounded-3xl p-4 sm:p-6 lg:col-span-8">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
             <div>
@@ -259,16 +253,12 @@
             </button>
           </div>
 
-          <!-- กล่องข้อความ -->
           <div
             id="messagesContainer"
             class="my-4 flex-1 space-y-2.5 overflow-y-auto rounded-2xl border border-white/10 bg-black/55 p-3.5 sm:p-4"
             aria-live="polite"
-          >
-            <!-- ข้อความและตัวแบ่งเวลาแบบ Facebook Messenger จะแสดงที่นี่ -->
-          </div>
+          ></div>
 
-          <!-- ฟอร์มส่งข้อความ: ช่องระบุชื่อผู้รับ (เว้นว่าง = แชทรวม) + ช่องพิมพ์ข้อความ -->
           <form id="messageForm" class="space-y-3 border-t border-white/10 pt-4">
             <div class="grid gap-3 sm:grid-cols-12">
               <div class="sm:col-span-4">
@@ -314,731 +304,584 @@
     </section>
   </main>
 
-  <!-- กล่องแจ้งเตือน Toast -->
   <div
     id="toastContainer"
     class="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-sm flex-col gap-2 sm:right-6 sm:bottom-6"
     aria-live="polite"
   ></div>
 
-  <script>
-    (function () {
-      'use strict';
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      push,
+      onValue,
+      set,
+      remove,
+      onDisconnect
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-      // กุญแจสำหรับซิงก์ข้อมูลระหว่างแท็บผ่าน localStorage และ BroadcastChannel
-      const STORAGE_KEYS = {
-        messages: 'illegal_room_messages_v2',
-        members: 'illegal_room_members_v2',
-        sessionNick: 'illegal_room_session_nick_v2',
-        sessionAuth: 'illegal_room_session_auth_v2',
-        notifiedKeys: 'illegal_room_notified_keys_v2',
-      };
+    const firebaseConfig = {
+      apiKey: "AIzaSyD2UP9Jv6bnwlv-9Uiu9aeg55ztZ5dBY6Y",
+      authDomain: "doda-1570f.firebaseapp.com",
+      databaseURL: "https://doda-1570f-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "doda-1570f",
+      storageBucket: "doda-1570f.firebasestorage.app",
+      messagingSenderId: "389621890859",
+      appId: "1:389621890859:web:c62c5e91ecf940c2b50f6e",
+      measurementId: "G-X7SYZME038"
+    };
 
-      const CHANNEL_NAME = 'illegal_room_sync_channel_v2';
-      // รหัสผ่านตรวจสอบภายในโค้ดเท่านั้น (ห้ามแสดงหรือใบ้บนหน้าเว็บ)
-      const EXPECTED_CODE = ['5', '5', '5'].join('');
-      // อีเมลรับแจ้งเตือนเมื่อมีผู้ตั้งชื่อหรือเข้าห้องแชท (ซ่อนจากการแสดงผลบนหน้าเว็บทั้งหมด)
-      const ALERT_RECIPIENT = ['teststeamno1', 'gmail.com'].join('@');
-      // ระยะห่างเวลาขั้นต่ำ (มิลลิวินาที) สำหรับแทรกตัวแบ่งเวลาแบบ Facebook Messenger (5 นาที)
-      const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
 
-      // คำและรูปแบบที่บ่งบอกว่าเป็นการพิมพ์มั่วหรือกดแป้นพิมพ์สุ่ม
-      const GIBBERISH_PATTERNS = [
-        /^(.)\1+$/i,
-        /^(qwerty|asdf|zxcv|qazwsx|1234|12345|123456|0000|9999|test|admin|bot|null|undefined)$/i,
-        /(.)\1{2,}/i,
-      ];
+    const SESSION_KEYS = {
+      sessionNick: 'illegal_room_session_nick_v2',
+      sessionAuth: 'illegal_room_session_auth_v2',
+    };
 
-      const COMMON_THAI_TOKENS = [
-        'พี่', 'น้อง', 'คน', 'เด็ก', 'หนุ่ม', 'สาว', 'นาย', 'คุณ', 'เจ้า', 'เสือ', 'หมา', 'แมว', 'หมี', 'สิงห์',
-        'มังกร', 'นก', 'ปลา', 'ดาว', 'ฟ้า', 'เมฆ', 'ลม', 'ไฟ', 'น้ำ', 'ดิน', 'หิน', 'ทอง', 'เงิน', 'เพชร',
-        'ดำ', 'ขาว', 'แดง', 'ฟ้า', 'เขียว', 'เทา', 'ม่วง', 'ส้ม', 'ทอง', 'แสง', 'เงา', 'คืน', 'วัน', 'เช้า',
-        'เย็น', 'ดึก', 'มืด', 'เร็ว', 'ไว', 'แรง', 'นิ่ง', 'ซ่า', 'กวน', 'แสบ', 'โหด', 'ดุ', 'ใจ', 'รัก',
-        'เก่ง', 'เทพ', 'เซียน', 'บอส', 'หัวหน้า', 'โปร', 'สาย', 'ตัว', 'แก๊ง', 'ทีม', 'เพื่อน', 'มิตร',
-        'ต้น', 'กล้า', 'ก้อง', 'ภพ', 'ปอนด์', 'ปิง', 'ป๊อป', 'มิว', 'มายด์', 'มิน', 'แนน', 'นัท', 'นนท์',
-        'เนส', 'บีม', 'เบียร์', 'แบงค์', 'บูม', 'พีท', 'พลอย', 'พาย', 'ฟลุค', 'เฟิร์น', 'โฟกัส', 'อาร์ม',
-        'ไอซ์', 'เอิร์ธ', 'เอ็ม', 'โอ๊ต', 'โอม', 'แจ็ค', 'เจมส์', 'จิม', 'โจ', 'คิว', 'เค', 'เอส', 'เอ็กซ์',
-      ];
+    const EXPECTED_CODE = ['5', '5', '5'].join('');
+    const TIME_GROUP_GAP_MS = 5 * 60 * 1000;
 
-      let channel = null;
+    const GIBBERISH_PATTERNS = [
+      /^(.)\1+$/i,
+      /^(qwerty|asdf|zxcv|qazwsx|1234|12345|123456|0000|9999|test|admin|bot|null|undefined)$/i,
+      /(.)\1{2,}/i,
+    ];
+
+    const COMMON_THAI_TOKENS = [
+      'พี่', 'น้อง', 'คน', 'เด็ก', 'หนุ่ม', 'สาว', 'นาย', 'คุณ', 'เจ้า', 'เสือ', 'หมา', 'แมว', 'หมี', 'สิงห์',
+      'มังกร', 'นก', 'ปลา', 'ดาว', 'ฟ้า', 'เมฆ', 'ลม', 'ไฟ', 'น้ำ', 'ดิน', 'หิน', 'ทอง', 'เงิน', 'เพชร',
+      'ดำ', 'ขาว', 'แดง', 'ฟ้า', 'เขียว', 'เทา', 'ม่วง', 'ส้ม', 'ทอง', 'แสง', 'เงา', 'คืน', 'วัน', 'เช้า',
+      'เย็น', 'ดึก', 'มืด', 'เร็ว', 'ไว', 'แรง', 'นิ่ง', 'ซ่า', 'กวน', 'แสบ', 'โหด', 'ดุ', 'ใจ', 'รัก',
+      'เก่ง', 'เทพ', 'เซียน', 'บอส', 'หัวหน้า', 'โปร', 'สาย', 'ตัว', 'แก๊ง', 'ทีม', 'เพื่อน', 'มิตร',
+      'ต้น', 'กล้า', 'ก้อง', 'ภพ', 'ปอนด์', 'ปิง', 'ป๊อป', 'มิว', 'มายด์', 'มิน', 'แนน', 'นัท', 'นนท์',
+      'เนส', 'บีม', 'เบียร์', 'แบงค์', 'บูม', 'พีท', 'พลอย', 'พาย', 'ฟลุค', 'เฟิร์น', 'โฟกัส', 'อาร์ม',
+      'ไอซ์', 'เอิร์ธ', 'เอ็ม', 'โอ๊ต', 'โอม', 'แจ็ค', 'เจมส์', 'จิม', 'โจ', 'คิว', 'เค', 'เอส', 'เอ็กซ์',
+    ];
+
+    const state = {
+      nickname: '',
+      unlocked: false,
+      messages: [],
+      members: [],
+    };
+
+    const entryGateSection = document.getElementById('entryGateSection');
+    const chatWorkspaceSection = document.getElementById('chatWorkspaceSection');
+    const entryForm = document.getElementById('entryForm');
+    const nicknameInput = document.getElementById('nicknameInput');
+    const roomPasscodeInput = document.getElementById('roomPasscodeInput');
+    const nicknameError = document.getElementById('nicknameError');
+    const passcodeError = document.getElementById('passcodeError');
+
+    const directSiteLink = document.getElementById('directSiteLink');
+    const entryLinkText = document.getElementById('entryLinkText');
+    const copySiteLinkBtn = document.getElementById('copySiteLinkBtn');
+    const copyGateLinkBtn = document.getElementById('copyGateLinkBtn');
+
+    const activeUserPill = document.getElementById('activeUserPill');
+    const currentNickLabel = document.getElementById('currentNickLabel');
+    const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+
+    const memberCountBadge = document.getElementById('memberCountBadge');
+    const memberList = document.getElementById('memberList');
+    const selectPublicChatBtn = document.getElementById('selectPublicChatBtn');
+    const nickSuggestions = document.getElementById('nickSuggestions');
+
+    const chatModeHeading = document.getElementById('chatModeHeading');
+    const chatModeSubtext = document.getElementById('chatModeSubtext');
+    const messagesContainer = document.getElementById('messagesContainer');
+    const messageForm = document.getElementById('messageForm');
+    const recipientInput = document.getElementById('recipientInput');
+    const chatInput = document.getElementById('chatInput');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const toastContainer = document.getElementById('toastContainer');
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getSiteEntryUrl() {
       try {
-        if (typeof BroadcastChannel === 'function') {
-          channel = new BroadcastChannel(CHANNEL_NAME);
+        if (window.location && window.location.href && /^https?:/i.test(window.location.href)) {
+          return window.location.href.split('#')[0];
         }
+      } catch (err) {}
+      return 'https://teststeamno1-svg.github.io/illegal-chat/';
+    }
+
+    function initSiteLinks() {
+      const url = getSiteEntryUrl();
+      if (directSiteLink) directSiteLink.href = url;
+      if (entryLinkText) entryLinkText.textContent = url;
+    }
+
+    function showToast(message, isError = false) {
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-xl sm:text-sm ${
+        isError
+          ? 'border-rose-400/50 bg-rose-950/90 text-rose-100'
+          : 'border-amber-400/45 bg-zinc-900/95 text-amber-100'
+      }`;
+      el.innerHTML = `
+        <span class="h-2 w-2 shrink-0 rounded-full ${isError ? 'bg-rose-400' : 'bg-amber-400'}"></span>
+        <span>${escapeHTML(message)}</span>
+      `;
+      toastContainer.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function copyToClipboard(text, successMsg) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg || 'คัดลอกเรียบร้อยแล้ว'))
+          .catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(ok ? (successMsg || 'คัดลอกเรียบร้อยแล้ว') : 'ไม่สามารถคัดลอกได้', !ok);
       } catch (err) {
-        channel = null;
+        showToast('เกิดข้อผิดพลาดระหว่างคัดลอก', true);
       }
+    }
 
-      const state = {
-        nickname: '',
-        unlocked: false,
-        messages: [],
-        members: [],
-      };
-
-      // อ้างอิงองค์ประกอบ DOM
-      const entryGateSection = document.getElementById('entryGateSection');
-      const chatWorkspaceSection = document.getElementById('chatWorkspaceSection');
-      const entryForm = document.getElementById('entryForm');
-      const nicknameInput = document.getElementById('nicknameInput');
-      const roomPasscodeInput = document.getElementById('roomPasscodeInput');
-      const nicknameError = document.getElementById('nicknameError');
-      const passcodeError = document.getElementById('passcodeError');
-
-      const directSiteLink = document.getElementById('directSiteLink');
-      const entryLinkText = document.getElementById('entryLinkText');
-      const copySiteLinkBtn = document.getElementById('copySiteLinkBtn');
-      const copyGateLinkBtn = document.getElementById('copyGateLinkBtn');
-
-      const activeUserPill = document.getElementById('activeUserPill');
-      const currentNickLabel = document.getElementById('currentNickLabel');
-      const leaveRoomBtn = document.getElementById('leaveRoomBtn');
-
-      const memberCountBadge = document.getElementById('memberCountBadge');
-      const memberList = document.getElementById('memberList');
-      const selectPublicChatBtn = document.getElementById('selectPublicChatBtn');
-      const nickSuggestions = document.getElementById('nickSuggestions');
-
-      const chatModeHeading = document.getElementById('chatModeHeading');
-      const chatModeSubtext = document.getElementById('chatModeSubtext');
-      const messagesContainer = document.getElementById('messagesContainer');
-      const messageForm = document.getElementById('messageForm');
-      const recipientInput = document.getElementById('recipientInput');
-      const chatInput = document.getElementById('chatInput');
-      const clearChatBtn = document.getElementById('clearChatBtn');
-      const toastContainer = document.getElementById('toastContainer');
-
-      function escapeHTML(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;');
+    function validateNickname(rawNick) {
+      const nick = String(rawNick || '').trim();
+      if (nick.length < 2 || nick.length > 16) {
+        return { ok: false, reason: 'กรุณาตั้งชื่อเล่นยาว 2–16 ตัวอักษร' };
       }
-
-      // สร้างลิงก์สำหรับเข้าใช้งานหน้าเว็บนี้โดยตรง
-      function getSiteEntryUrl() {
-        try {
-          if (window.location && window.location.href && /^https?:/i.test(window.location.href)) {
-            return window.location.href.split('#')[0];
-          }
-        } catch (err) {
-          // ใช้ลิงก์สำรองกรณีเปิดจากไฟล์โดยตรง
-        }
-        return 'file:///index.html';
+      if (/\s/.test(nick)) {
+        return { ok: false, reason: 'ชื่อเล่นห้ามมีช่องว่าง' };
       }
-
-      function initSiteLinks() {
-        const url = getSiteEntryUrl();
-        if (directSiteLink) {
-          directSiteLink.href = url;
-        }
-        if (entryLinkText) {
-          entryLinkText.textContent = url;
+      if (!/^[a-zA-Z0-9_\u0E00-\u0E7F]+$/.test(nick)) {
+        return { ok: false, reason: 'ใช้ได้เฉพาะตัวอักษรไทย อังกฤษ ตัวเลข และ _' };
+      }
+      for (const pat of GIBBERISH_PATTERNS) {
+        if (pat.test(nick)) {
+          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่อ่านออก ไม่ใช่การพิมพ์ซ้ำหรือพิมพ์มั่ว' };
         }
       }
 
-      function showToast(message, isError = false) {
-        const el = document.createElement('div');
-        el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-xs font-medium shadow-xl backdrop-blur-xl sm:text-sm ${
-          isError
-            ? 'border-rose-400/50 bg-rose-950/90 text-rose-100'
-            : 'border-amber-400/45 bg-zinc-900/95 text-amber-100'
-        }`;
-        el.innerHTML = `
-          <span class="h-2 w-2 shrink-0 rounded-full ${isError ? 'bg-rose-400' : 'bg-amber-400'}"></span>
-          <span>${escapeHTML(message)}</span>
+      const lower = nick.toLowerCase();
+      const hasThai = /[\u0E00-\u0E7F]/.test(nick);
+      const hasLatin = /[a-zA-Z]/.test(nick);
+      const hasNumber = /[0-9]/.test(nick);
+
+      if (hasThai) {
+        if (/[\u0E47-\u0E4E]{2,}/.test(nick)) {
+          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นภาษาไทยให้ถูกต้อง' };
+        }
+        const matchedToken = COMMON_THAI_TOKENS.some((tok) => lower.includes(tok.toLowerCase()));
+        const thaiLetters = (nick.match(/[\u0E01-\u0E2E]/g) || []).length;
+        if (!matchedToken && thaiLetters < 2) {
+          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่ชัดเจนขึ้น' };
+        }
+        return { ok: true, value: nick };
+      }
+
+      if (hasLatin) {
+        const lettersOnly = (lower.match(/[a-z]/g) || []).join('');
+        if (lettersOnly.length < 2 && !hasNumber) {
+          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นอย่างน้อย 2 ตัวอักษร' };
+        }
+        if (lettersOnly.length >= 4 && !/[aeiou]/.test(lettersOnly)) {
+          return { ok: false, reason: 'รูปแบบชื่อเล่นดูเหมือนการกดแป้นพิมพ์สุ่ม กรุณาตั้งชื่อเล่นใหม่' };
+        }
+        if (/[bcdfghjklmnpqrstvwxyz]{5,}/i.test(lettersOnly)) {
+          return { ok: false, reason: 'รูปแบบชื่อเล่นดูเหมือนการพิมพ์มั่ว กรุณาตั้งชื่อเล่นใหม่' };
+        }
+        return { ok: true, value: nick };
+      }
+
+      return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่มีตัวอักษรด้วย' };
+    }
+
+    function sanitizeMemberKey(nick) {
+      return String(nick || '').trim().toLowerCase().replace(/[.#$[\]/]+/g, '_');
+    }
+
+    async function registerMemberInFirebase(nick) {
+      const clean = String(nick || '').trim();
+      const key = sanitizeMemberKey(clean);
+      if (!clean || !key) return;
+      const memberRef = ref(db, `illegal_room/members/${key}`);
+      await set(memberRef, {
+        name: clean,
+        joinedAt: Date.now(),
+      });
+      try {
+        await onDisconnect(memberRef).remove();
+      } catch (e) {}
+    }
+
+    async function removeMemberFromFirebase(nick) {
+      const key = sanitizeMemberKey(nick);
+      if (!key) return;
+      try {
+        await remove(ref(db, `illegal_room/members/${key}`));
+      } catch (e) {}
+    }
+
+    function formatFullTimestamp(ts) {
+      const d = new Date(ts || Date.now());
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleString('th-TH', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function formatSeparatorClock(ts) {
+      const d = new Date(ts || Date.now());
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString('th-TH', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function isMessageVisibleToCurrentUser(msg) {
+      if (!msg || msg.deleted) return false;
+      const recipient = String(msg.recipient || '').trim();
+      if (!recipient) return true;
+      const me = state.nickname.toLowerCase();
+      const sender = String(msg.sender || '').toLowerCase();
+      const to = recipient.toLowerCase();
+      return sender === me || to === me;
+    }
+
+    function updateChatModeHeader() {
+      const target = recipientInput.value.trim();
+      if (target) {
+        chatModeHeading.textContent = `แชทส่วนตัวถึง ${target}`;
+        chatModeSubtext.textContent = `ส่งข้อความเฉพาะถึง "${target}"`;
+      } else {
+        chatModeHeading.textContent = 'แชทรวม';
+        chatModeSubtext.textContent = 'ข้อความจะส่งถึงทุกคนที่อยู่ในห้องนี้';
+      }
+    }
+
+    function renderMembers() {
+      memberCountBadge.textContent = `${state.members.length} คน`;
+
+      nickSuggestions.innerHTML = state.members
+        .filter((m) => m.toLowerCase() !== state.nickname.toLowerCase())
+        .map((m) => `<option value="${escapeHTML(m)}"></option>`)
+        .join('');
+
+      if (!state.members.length) {
+        memberList.innerHTML = `
+          <li class="rounded-xl border border-dashed border-white/10 bg-black/35 px-3.5 py-4 text-center text-xs text-zinc-500">
+            ยังไม่มีรายชื่อผู้ใช้งานในห้อง
+          </li>
         `;
-        toastContainer.appendChild(el);
-
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transform = 'translateY(8px)';
-          el.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
-          setTimeout(() => el.remove(), 220);
-        }, 2400);
+        return;
       }
 
-      function copyToClipboard(text, successMsg) {
-        if (!text) return;
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.setAttribute('readonly', '');
-          ta.style.position = 'fixed';
-          ta.style.left = '-9999px';
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand('copy');
-          document.body.removeChild(ta);
+      const currentTarget = recipientInput.value.trim().toLowerCase();
 
-          if (ok) {
-            showToast(successMsg || 'คัดลอกเรียบร้อยแล้ว');
-          } else if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text)
-              .then(() => showToast(successMsg || 'คัดลอกเรียบร้อยแล้ว'))
-              .catch(() => showToast('ไม่สามารถคัดลอกได้ในเบราว์เซอร์นี้', true));
-          } else {
-            showToast('ไม่สามารถคัดลอกได้ในเบราว์เซอร์นี้', true);
-          }
-        } catch (err) {
-          showToast('เกิดข้อผิดพลาดระหว่างคัดลอก', true);
-        }
-      }
+      memberList.innerHTML = state.members.map((nick) => {
+        const isMe = nick.toLowerCase() === state.nickname.toLowerCase();
+        const isSelected = !isMe && currentTarget === nick.toLowerCase();
+        return `
+          <li>
+            <button
+              type="button"
+              data-nick="${escapeHTML(nick)}"
+              ${isMe ? 'disabled' : ''}
+              class="member-nick-btn flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
+                isSelected
+                  ? 'border-amber-400 bg-amber-500/20 font-semibold text-amber-100'
+                  : isMe
+                    ? 'cursor-default border-white/10 bg-zinc-900/70 text-zinc-200'
+                    : 'border-white/10 bg-black/45 text-zinc-200 hover:border-amber-400/40 hover:bg-white/5'
+              }"
+            >
+              <span class="truncate">${escapeHTML(nick)}</span>
+              <span class="ml-2 shrink-0 rounded-md px-2 py-0.5 text-[10px] ${
+                isMe
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : isSelected
+                    ? 'bg-amber-400 text-zinc-950 font-bold'
+                    : 'bg-white/10 text-zinc-400'
+              }">${isMe ? 'คุณ' : isSelected ? 'กำลังแชทส่วนตัว' : 'แชทส่วนตัว'}</span>
+            </button>
+          </li>
+        `;
+      }).join('');
 
-      // ตรวจสอบความสมเหตุสมผลของชื่อเล่น เพื่อป้องกันการตั้งชื่อมั่วหรือกดอักขระสุ่ม
-      function validateNickname(rawNick) {
-        const nick = String(rawNick || '').trim();
-        if (nick.length < 2 || nick.length > 16) {
-          return { ok: false, reason: 'กรุณาตั้งชื่อเล่นยาว 2–16 ตัวอักษร' };
-        }
-        if (/\s/.test(nick)) {
-          return { ok: false, reason: 'ชื่อเล่นห้ามมีช่องว่าง' };
-        }
-        if (!/^[a-zA-Z0-9_\u0E00-\u0E7F]+$/.test(nick)) {
-          return { ok: false, reason: 'ใช้ได้เฉพาะตัวอักษรไทย อังกฤษ ตัวเลข และ _' };
-        }
-        for (const pat of GIBBERISH_PATTERNS) {
-          if (pat.test(nick)) {
-            return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่อ่านออก ไม่ใช่การพิมพ์ซ้ำหรือพิมพ์มั่ว' };
-          }
-        }
-
-        const lower = nick.toLowerCase();
-        const hasThai = /[\u0E00-\u0E7F]/.test(nick);
-        const hasLatin = /[a-zA-Z]/.test(nick);
-        const hasNumber = /[0-9]/.test(nick);
-
-        if (hasThai) {
-          if (/[\u0E47-\u0E4E]{2,}/.test(nick)) {
-            return { ok: false, reason: 'กรุณาตั้งชื่อเล่นภาษาไทยให้ถูกต้อง' };
-          }
-          const matchedToken = COMMON_THAI_TOKENS.some((tok) => lower.includes(tok.toLowerCase()));
-          const thaiLetters = (nick.match(/[\u0E01-\u0E2E]/g) || []).length;
-          if (!matchedToken && thaiLetters < 2) {
-            return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่ชัดเจนขึ้น' };
-          }
-          return { ok: true, value: nick };
-        }
-
-        if (hasLatin) {
-          const lettersOnly = (lower.match(/[a-z]/g) || []).join('');
-          if (lettersOnly.length < 2 && !hasNumber) {
-            return { ok: false, reason: 'กรุณาตั้งชื่อเล่นอย่างน้อย 2 ตัวอักษร' };
-          }
-          if (lettersOnly.length >= 4 && !/[aeiou]/.test(lettersOnly)) {
-            return { ok: false, reason: 'รูปแบบชื่อเล่นดูเหมือนการกดแป้นพิมพ์สุ่ม กรุณาตั้งชื่อเล่นใหม่' };
-          }
-          if (/[bcdfghjklmnpqrstvwxyz]{5,}/i.test(lettersOnly)) {
-            return { ok: false, reason: 'รูปแบบชื่อเล่นดูเหมือนการพิมพ์มั่ว กรุณาตั้งชื่อเล่นใหม่' };
-          }
-          return { ok: true, value: nick };
-        }
-
-        return { ok: false, reason: 'กรุณาตั้งชื่อเล่นที่มีตัวอักษรด้วย' };
-      }
-
-      function loadFromStorage() {
-        try {
-          const rawMsgs = localStorage.getItem(STORAGE_KEYS.messages);
-          const rawMembers = localStorage.getItem(STORAGE_KEYS.members);
-          const savedNick = sessionStorage.getItem(STORAGE_KEYS.sessionNick) || '';
-          const savedAuth = sessionStorage.getItem(STORAGE_KEYS.sessionAuth) === '1';
-
-          state.messages = rawMsgs ? JSON.parse(rawMsgs) : [];
-          if (!Array.isArray(state.messages)) state.messages = [];
-
-          state.members = rawMembers ? JSON.parse(rawMembers) : [];
-          if (!Array.isArray(state.members)) state.members = [];
-
-          if (savedAuth && savedNick && validateNickname(savedNick).ok) {
-            state.nickname = savedNick;
-            state.unlocked = true;
-          }
-        } catch (err) {
-          state.messages = [];
-          state.members = [];
-        }
-      }
-
-      function saveMessages() {
-        try {
-          localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(state.messages));
-        } catch (err) {
-          // ข้ามกรณีพื้นที่เก็บข้อมูลเต็ม
-        }
-      }
-
-      function saveMembers() {
-        try {
-          localStorage.setItem(STORAGE_KEYS.members, JSON.stringify(state.members));
-        } catch (err) {
-          // ข้ามกรณีพื้นที่เก็บข้อมูลเต็ม
-        }
-      }
-
-      function broadcastEvent(payload) {
-        try {
-          if (channel) {
-            channel.postMessage(payload);
-          }
-        } catch (err) {
-          // สำรองผ่าน storage event อัตโนมัติ
-        }
-      }
-
-      function registerMemberNickname(nick) {
-        const clean = String(nick || '').trim();
-        if (!clean) return;
-        const exists = state.members.some((m) => m.toLowerCase() === clean.toLowerCase());
-        if (!exists) {
-          state.members.push(clean);
-          saveMembers();
-          broadcastEvent({ type: 'members_updated', members: state.members });
-        }
-      }
-
-      // ส่งแจ้งเตือนเบื้องหลังไปยังอีเมลปลายทางที่กำหนดโดยไม่แสดงที่อยู่อีเมลบนหน้าเว็บ
-      function notifyEntrySilently(eventStage, nick) {
-        try {
-          const dedupKey = `${eventStage}:${nick.toLowerCase()}`;
-          let notifiedSet = [];
-          try {
-            const raw = sessionStorage.getItem(STORAGE_KEYS.notifiedKeys);
-            notifiedSet = raw ? JSON.parse(raw) : [];
-          } catch (e) {
-            notifiedSet = [];
-          }
-
-          if (Array.isArray(notifiedSet) && notifiedSet.includes(dedupKey)) {
-            return;
-          }
-
-          notifiedSet.push(dedupKey);
-          try {
-            sessionStorage.setItem(STORAGE_KEYS.notifiedKeys, JSON.stringify(notifiedSet));
-          } catch (e) {
-            // ข้ามหากไม่สามารถบันทึก sessionStorage ได้
-          }
-
-          const payload = {
-            recipient: ALERT_RECIPIENT,
-            siteName: 'สิ่งผิดกฎหมาย',
-            event: eventStage,
-            nickname: nick,
-            pageUrl: getSiteEntryUrl(),
-            occurredAt: new Date().toISOString(),
-          };
-
-          // เรียกจุดเชื่อมต่อแจ้งเตือนเบื้องหลังหากมีการกำหนดไว้ (ไม่เปิดหน้าต่างหรือแสดงอีเมลบน UI)
-          if (typeof window.__ILLEGAL_ROOM_ALERT_HANDLER__ === 'function') {
-            Promise.resolve(window.__ILLEGAL_ROOM_ALERT_HANDLER__(payload)).catch(() => {});
-          }
-        } catch (err) {
-          // ไม่ขัดขวางการเข้าใช้งานหน้าเว็บ
-        }
-      }
-
-      // จัดรูปแบบเวลาให้สะอาดเหมือนแชท Facebook Messenger (ไม่พิมพ์เวลาซ้ำถี่ทุกข้อความ)
-      function formatFullTimestamp(ts) {
-        const d = new Date(ts || Date.now());
-        if (Number.isNaN(d.getTime())) return '';
-        return d.toLocaleString('th-TH', {
-          day: 'numeric',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-      }
-
-      function formatSeparatorClock(ts) {
-        const d = new Date(ts || Date.now());
-        if (Number.isNaN(d.getTime())) return '';
-        return d.toLocaleTimeString('th-TH', {
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-      }
-
-      // ตรวจสอบว่าข้อความนี้ควรเห็นได้สำหรับผู้ใช้ปัจจุบันหรือไม่ (แชทรวม หรือแชทส่วนตัวระหว่างผู้ส่งกับผู้รับ)
-      function isMessageVisibleToCurrentUser(msg) {
-        if (!msg || msg.deleted) return false;
-        const recipient = String(msg.recipient || '').trim();
-        if (!recipient) {
-          return true;
-        }
-        const me = state.nickname.toLowerCase();
-        const sender = String(msg.sender || '').toLowerCase();
-        const to = recipient.toLowerCase();
-        return sender === me || to === me;
-      }
-
-      function updateChatModeHeader() {
-        const target = recipientInput.value.trim();
-        if (target) {
-          chatModeHeading.textContent = `แชทส่วนตัวถึง ${target}`;
-          chatModeSubtext.textContent = `ส่งข้อความเฉพาะถึง "${target}"`;
-        } else {
-          chatModeHeading.textContent = 'แชทรวม';
-          chatModeSubtext.textContent = 'ข้อความจะส่งถึงทุกคนที่อยู่ในห้องนี้';
-        }
-      }
-
-      function renderMembers() {
-        memberCountBadge.textContent = `${state.members.length} คน`;
-
-        nickSuggestions.innerHTML = state.members
-          .filter((m) => m.toLowerCase() !== state.nickname.toLowerCase())
-          .map((m) => `<option value="${escapeHTML(m)}"></option>`)
-          .join('');
-
-        if (!state.members.length) {
-          memberList.innerHTML = `
-            <li class="rounded-xl border border-dashed border-white/10 bg-black/35 px-3.5 py-4 text-center text-xs text-zinc-500">
-              ยังไม่มีรายชื่อผู้ใช้งานในห้อง
-            </li>
-          `;
-          return;
-        }
-
-        const currentTarget = recipientInput.value.trim().toLowerCase();
-
-        memberList.innerHTML = state.members.map((nick) => {
-          const isMe = nick.toLowerCase() === state.nickname.toLowerCase();
-          const isSelected = !isMe && currentTarget === nick.toLowerCase();
-          return `
-            <li>
-              <button
-                type="button"
-                data-nick="${escapeHTML(nick)}"
-                ${isMe ? 'disabled' : ''}
-                class="member-nick-btn flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
-                  isSelected
-                    ? 'border-amber-400 bg-amber-500/20 font-semibold text-amber-100'
-                    : isMe
-                      ? 'cursor-default border-white/10 bg-zinc-900/70 text-zinc-200'
-                      : 'border-white/10 bg-black/45 text-zinc-200 hover:border-amber-400/40 hover:bg-white/5'
-                }"
-              >
-                <span class="truncate">${escapeHTML(nick)}</span>
-                <span class="ml-2 shrink-0 rounded-md px-2 py-0.5 text-[10px] ${
-                  isMe
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : isSelected
-                      ? 'bg-amber-400 text-zinc-950 font-bold'
-                      : 'bg-white/10 text-zinc-400'
-                }">${isMe ? 'คุณ' : isSelected ? 'กำลังแชทส่วนตัว' : 'แชทส่วนตัว'}</span>
-              </button>
-            </li>
-          `;
-        }).join('');
-
-        document.querySelectorAll('.member-nick-btn:not([disabled])').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const picked = btn.getAttribute('data-nick') || '';
-            recipientInput.value = picked;
-            updateChatModeHeader();
-            renderMembers();
-            chatInput.focus();
-          });
-        });
-      }
-
-      function renderMessages() {
-        const visibleMsgs = state.messages.filter(isMessageVisibleToCurrentUser);
-
-        if (!visibleMsgs.length) {
-          messagesContainer.innerHTML = `
-            <div class="flex h-56 items-center justify-center text-center text-xs text-zinc-400 sm:text-sm">
-              ยังไม่มีข้อความในห้องนี้ เริ่มพิมพ์ข้อความแรกได้เลย
-            </div>
-          `;
-          return;
-        }
-
-        let lastShownTimeTs = 0;
-        const htmlChunks = [];
-
-        visibleMsgs.forEach((msg) => {
-          const msgTs = Number(msg.createdAt) || Date.now();
-          if (!lastShownTimeTs || (msgTs - lastShownTimeTs) >= TIME_GROUP_GAP_MS) {
-            lastShownTimeTs = msgTs;
-            htmlChunks.push(`
-              <div class="my-3 flex items-center justify-center">
-                <span class="rounded-full bg-white/10 px-3 py-0.5 text-[11px] font-medium text-zinc-300">
-                  ${escapeHTML(formatSeparatorClock(msgTs))}
-                </span>
-              </div>
-            `);
-          }
-
-          const isMine = String(msg.sender || '').toLowerCase() === state.nickname.toLowerCase();
-          const privateTo = String(msg.recipient || '').trim();
-          const fullTimeTitle = formatFullTimestamp(msgTs);
-
-          htmlChunks.push(`
-            <div data-msg-id="${escapeHTML(msg.id)}" class="group flex flex-col ${isMine ? 'items-end' : 'items-start'}">
-              <div class="mb-1 flex items-center gap-1.5 px-1 text-[11px] text-zinc-400">
-                <span class="font-semibold ${isMine ? 'text-amber-300' : 'text-zinc-200'}">${escapeHTML(msg.sender)}</span>
-                ${
-                  privateTo
-                    ? `<span class="rounded bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-medium text-amber-200">ส่วนตัวถึง ${escapeHTML(privateTo)}</span>`
-                    : ''
-                }
-              </div>
-
-              <div class="flex max-w-[85%] items-center gap-1.5 sm:max-w-[72%] ${isMine ? 'flex-row-reverse' : 'flex-row'}">
-                <div
-                  title="${escapeHTML(fullTimeTitle)}"
-                  class="rounded-2xl px-3.5 py-2 text-sm leading-relaxed break-words ${
-                    isMine
-                      ? 'bg-gradient-to-br from-amber-400 to-orange-400 font-medium text-zinc-950'
-                      : privateTo
-                        ? 'border border-amber-400/35 bg-amber-950/55 text-amber-50'
-                        : 'border border-white/10 bg-zinc-900/90 text-zinc-100'
-                  }"
-                >
-                  ${escapeHTML(msg.text)}
-                </div>
-
-                ${
-                  isMine
-                    ? `<button
-                        type="button"
-                        data-delete-id="${escapeHTML(msg.id)}"
-                        title="ลบข้อความ"
-                        aria-label="ลบข้อความ"
-                        class="delete-msg-btn rounded-lg border border-white/10 bg-zinc-900/80 px-2 py-1 text-[11px] text-zinc-400 opacity-80 transition hover:border-rose-400/50 hover:bg-rose-950/70 hover:text-rose-200 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
-                      >
-                        ลบ
-                      </button>`
-                    : ''
-                }
-              </div>
-            </div>
-          `);
-        });
-
-        messagesContainer.innerHTML = htmlChunks.join('');
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-        document.querySelectorAll('.delete-msg-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const msgId = btn.getAttribute('data-delete-id');
-            deleteMessageById(msgId);
-          });
-        });
-      }
-
-      function deleteMessageById(msgId) {
-        if (!msgId) return;
-        const target = state.messages.find((m) => m.id === msgId);
-        if (!target) return;
-        if (String(target.sender || '').toLowerCase() !== state.nickname.toLowerCase()) {
-          showToast('ลบได้เฉพาะข้อความของคุณเอง', true);
-          return;
-        }
-
-        state.messages = state.messages.filter((m) => m.id !== msgId);
-        saveMessages();
-        renderMessages();
-        broadcastEvent({ type: 'message_deleted', id: msgId });
-        showToast('ลบข้อความแล้ว');
-      }
-
-      function syncWorkspaceUI() {
-        if (state.unlocked && state.nickname) {
-          entryGateSection.classList.add('hidden');
-          chatWorkspaceSection.classList.remove('hidden');
-          activeUserPill.classList.remove('hidden');
-          activeUserPill.classList.add('inline-flex');
-          leaveRoomBtn.classList.remove('hidden');
-          currentNickLabel.textContent = state.nickname;
+      document.querySelectorAll('.member-nick-btn:not([disabled])').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const clickedNick = btn.getAttribute('data-nick') || '';
+          recipientInput.value = clickedNick;
           updateChatModeHeader();
           renderMembers();
           renderMessages();
-        } else {
-          entryGateSection.classList.remove('hidden');
-          chatWorkspaceSection.classList.add('hidden');
-          activeUserPill.classList.add('hidden');
-          activeUserPill.classList.remove('inline-flex');
-          leaveRoomBtn.classList.add('hidden');
-        }
-      }
-
-      // ตรวจสอบชื่อเล่นและรหัสผ่านเมื่อกดเข้าห้อง
-      entryForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        nicknameError.classList.add('hidden');
-        passcodeError.classList.add('hidden');
-
-        const nickCheck = validateNickname(nicknameInput.value);
-        if (!nickCheck.ok) {
-          nicknameError.textContent = nickCheck.reason;
-          nicknameError.classList.remove('hidden');
-          nicknameInput.focus();
-          return;
-        }
-
-        const enteredCode = String(roomPasscodeInput.value || '').trim();
-        if (enteredCode !== EXPECTED_CODE) {
-          passcodeError.textContent = 'รหัสผ่านเข้าห้องไม่ถูกต้อง';
-          passcodeError.classList.remove('hidden');
-          roomPasscodeInput.focus();
-          return;
-        }
-
-        state.nickname = nickCheck.value;
-        state.unlocked = true;
-
-        try {
-          sessionStorage.setItem(STORAGE_KEYS.sessionNick, state.nickname);
-          sessionStorage.setItem(STORAGE_KEYS.sessionAuth, '1');
-        } catch (err) {
-          // ข้ามหากไม่สามารถบันทึก sessionStorage ได้
-        }
-
-        registerMemberNickname(state.nickname);
-        notifyEntrySilently('enter_chat_room', state.nickname);
-
-        roomPasscodeInput.value = '';
-        syncWorkspaceUI();
-        showToast(`ยินดีต้อนรับ "${state.nickname}"`);
-        chatInput.focus();
-      });
-
-      // แจ้งเตือนเบื้องหลังเมื่อตั้งชื่อเล่นที่ถูกต้องในช่องชื่อเล่น
-      nicknameInput.addEventListener('change', () => {
-        const check = validateNickname(nicknameInput.value);
-        if (check.ok) {
-          notifyEntrySilently('nickname_set', check.value);
-        }
-      });
-
-      leaveRoomBtn.addEventListener('click', () => {
-        state.unlocked = false;
-        try {
-          sessionStorage.removeItem(STORAGE_KEYS.sessionAuth);
-        } catch (err) {
-          // ข้าม
-        }
-        syncWorkspaceUI();
-        showToast('ออกจากห้องแชทแล้ว');
-      });
-
-      selectPublicChatBtn.addEventListener('click', () => {
-        recipientInput.value = '';
-        updateChatModeHeader();
-        renderMembers();
-        chatInput.focus();
-      });
-
-      recipientInput.addEventListener('input', () => {
-        updateChatModeHeader();
-        renderMembers();
-      });
-
-      messageForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (!state.unlocked || !state.nickname) return;
-
-        const text = String(chatInput.value || '').trim();
-        if (!text) return;
-
-        const recipient = String(recipientInput.value || '').trim();
-
-        const newMsg = {
-          id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          sender: state.nickname,
-          recipient,
-          text,
-          createdAt: Date.now(),
-          deleted: false,
-        };
-
-        state.messages.push(newMsg);
-        saveMessages();
-        renderMessages();
-        broadcastEvent({ type: 'new_message', message: newMsg });
-
-        chatInput.value = '';
-        chatInput.focus();
-      });
-
-      clearChatBtn.addEventListener('click', () => {
-        state.messages = [];
-        saveMessages();
-        renderMessages();
-        broadcastEvent({ type: 'chat_cleared' });
-        showToast('ล้างข้อความในห้องแล้ว');
-      });
-
-      copySiteLinkBtn.addEventListener('click', () => {
-        copyToClipboard(getSiteEntryUrl(), 'คัดลอกลิงก์เข้าเว็บเรียบร้อยแล้ว');
-      });
-
-      copyGateLinkBtn.addEventListener('click', () => {
-        copyToClipboard(getSiteEntryUrl(), 'คัดลอกลิงก์เข้าเว็บเรียบร้อยแล้ว');
-      });
-
-      // ซิงก์ข้อความ รายชื่อผู้ใช้งาน และการลบข้อความข้ามแท็บ
-      if (channel) {
-        channel.addEventListener('message', (event) => {
-          const data = event.data;
-          if (!data || typeof data !== 'object') return;
-
-          if (data.type === 'new_message' && data.message) {
-            const exists = state.messages.some((m) => m.id === data.message.id);
-            if (!exists) {
-              state.messages.push(data.message);
-              saveMessages();
-              if (state.unlocked) renderMessages();
-            }
-          } else if (data.type === 'message_deleted' && data.id) {
-            state.messages = state.messages.filter((m) => m.id !== data.id);
-            saveMessages();
-            if (state.unlocked) renderMessages();
-          } else if (data.type === 'chat_cleared') {
-            state.messages = [];
-            saveMessages();
-            if (state.unlocked) renderMessages();
-          } else if (data.type === 'members_updated' && Array.isArray(data.members)) {
-            state.members = data.members;
-            saveMembers();
-            if (state.unlocked) renderMembers();
-          }
+          chatInput.focus();
         });
+      });
+    }
+
+    function renderMessages() {
+      if (!state.unlocked) return;
+
+      const visible = state.messages.filter(isMessageVisibleToCurrentUser);
+
+      if (!visible.length) {
+        messagesContainer.innerHTML = `
+          <div class="flex h-full min-h-[260px] flex-col items-center justify-center text-center text-xs text-zinc-500">
+            <p>ยังไม่มีข้อความในห้องนี้</p>
+            <p class="mt-1 text-[11px] text-zinc-600">พิมพ์ข้อความด้านล่างเพื่อเริ่มสนทนาได้เลย</p>
+          </div>
+        `;
+        return;
       }
 
-      window.addEventListener('storage', (e) => {
-        if (!e) return;
-        if (e.key === STORAGE_KEYS.messages) {
-          try {
-            state.messages = e.newValue ? JSON.parse(e.newValue) : [];
-          } catch (err) {
-            state.messages = [];
-          }
-          if (state.unlocked) renderMessages();
-        } else if (e.key === STORAGE_KEYS.members) {
-          try {
-            state.members = e.newValue ? JSON.parse(e.newValue) : [];
-          } catch (err) {
-            state.members = [];
-          }
-          if (state.unlocked) renderMembers();
+      const chunks = [];
+      let lastTimestamp = null;
+
+      visible.forEach((msg) => {
+        const ts = Number(msg.timestamp || Date.now());
+        if (lastTimestamp === null || ts - lastTimestamp >= TIME_GROUP_GAP_MS) {
+          chunks.push(`
+            <div class="my-3 flex items-center gap-3 text-[11px] text-zinc-500" aria-hidden="true">
+              <div class="h-px flex-1 bg-white/10"></div>
+              <span class="rounded-full bg-white/5 px-2.5 py-0.5 text-zinc-400">${escapeHTML(formatSeparatorClock(ts))}</span>
+              <div class="h-px flex-1 bg-white/10"></div>
+            </div>
+          `);
         }
+        lastTimestamp = ts;
+
+        const isMine = String(msg.sender || '').toLowerCase() === state.nickname.toLowerCase();
+        const isPrivate = Boolean(String(msg.recipient || '').trim());
+
+        chunks.push(`
+          <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+            <div class="mb-1 flex items-center gap-1.5 px-1 text-[11px] text-zinc-400">
+              <span class="font-semibold ${isMine ? 'text-amber-300' : 'text-zinc-200'}">${escapeHTML(msg.sender)}</span>
+              ${
+                isPrivate
+                  ? `<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">ส่วนตัว → ${escapeHTML(msg.recipient)}</span>`
+                  : `<span class="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-400">รวม</span>`
+              }
+            </div>
+            <div
+              title="${escapeHTML(formatFullTimestamp(ts))}"
+              class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words sm:max-w-[72%] ${
+                isMine
+                  ? 'rounded-br-sm bg-gradient-to-br from-amber-400 to-orange-400 font-medium text-zinc-950 shadow-md shadow-amber-500/10'
+                  : isPrivate
+                    ? 'rounded-bl-sm border border-amber-400/35 bg-amber-950/45 text-amber-50'
+                    : 'rounded-bl-sm border border-white/10 bg-zinc-900/90 text-zinc-100'
+              }"
+            >
+              ${escapeHTML(msg.text)}
+            </div>
+          </div>
+        `);
       });
 
-      // เริ่มต้นระบบ
-      initSiteLinks();
-      loadFromStorage();
+      messagesContainer.innerHTML = chunks.join('');
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    function applyWorkspaceVisibility() {
       if (state.unlocked && state.nickname) {
-        registerMemberNickname(state.nickname);
-        notifyEntrySilently('enter_chat_room', state.nickname);
+        entryGateSection.classList.add('hidden');
+        chatWorkspaceSection.classList.remove('hidden');
+        activeUserPill.classList.remove('hidden');
+        activeUserPill.classList.add('inline-flex');
+        leaveRoomBtn.classList.remove('hidden');
+        currentNickLabel.textContent = state.nickname;
+        updateChatModeHeader();
+        renderMembers();
+        renderMessages();
+      } else {
+        entryGateSection.classList.remove('hidden');
+        chatWorkspaceSection.classList.add('hidden');
+        activeUserPill.classList.add('hidden');
+        activeUserPill.classList.remove('inline-flex');
+        leaveRoomBtn.classList.add('hidden');
       }
-      syncWorkspaceUI();
-    })();
+    }
+
+    function startRealtimeListeners() {
+      onValue(ref(db, 'illegal_room/members'), (snapshot) => {
+        const val = snapshot.val() || {};
+        state.members = Object.values(val)
+          .map((item) => item && item.name ? String(item.name).trim() : '')
+          .filter(Boolean);
+        renderMembers();
+      });
+
+      onValue(ref(db, 'illegal_room/messages'), (snapshot) => {
+        const val = snapshot.val() || {};
+        state.messages = Object.entries(val)
+          .map(([id, item]) => ({ id, ...item }))
+          .sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0));
+        renderMessages();
+      });
+    }
+
+    entryForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      nicknameError.classList.add('hidden');
+      passcodeError.classList.add('hidden');
+
+      const nickCheck = validateNickname(nicknameInput.value);
+      const codeVal = roomPasscodeInput.value.trim();
+
+      let hasError = false;
+      if (!nickCheck.ok) {
+        nicknameError.textContent = nickCheck.reason;
+        nicknameError.classList.remove('hidden');
+        hasError = true;
+      }
+
+      if (codeVal !== EXPECTED_CODE) {
+        passcodeError.textContent = 'รหัสผ่านเข้าห้องไม่ถูกต้อง';
+        passcodeError.classList.remove('hidden');
+        hasError = true;
+      }
+
+      if (hasError) return;
+
+      state.nickname = nickCheck.value;
+      state.unlocked = true;
+
+      try {
+        sessionStorage.setItem(SESSION_KEYS.sessionNick, state.nickname);
+        sessionStorage.setItem(SESSION_KEYS.sessionAuth, '1');
+      } catch (err) {}
+
+      await registerMemberInFirebase(state.nickname);
+      applyWorkspaceVisibility();
+      showToast(`ยินดีต้อนรับ ${state.nickname}`);
+      chatInput.focus();
+    });
+
+    selectPublicChatBtn.addEventListener('click', () => {
+      recipientInput.value = '';
+      updateChatModeHeader();
+      renderMembers();
+      renderMessages();
+      chatInput.focus();
+    });
+
+    recipientInput.addEventListener('input', () => {
+      updateChatModeHeader();
+      renderMembers();
+      renderMessages();
+    });
+
+    messageForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.unlocked || !state.nickname) return;
+
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      const rawRecipient = recipientInput.value.trim();
+      if (rawRecipient && rawRecipient.toLowerCase() === state.nickname.toLowerCase()) {
+        showToast('ไม่สามารถส่งแชทส่วนตัวถึงชื่อเล่นของตัวเองได้', true);
+        return;
+      }
+
+      const payload = {
+        sender: state.nickname,
+        recipient: rawRecipient,
+        text,
+        timestamp: Date.now(),
+      };
+
+      chatInput.value = '';
+      chatInput.focus();
+
+      try {
+        await push(ref(db, 'illegal_room/messages'), payload);
+      } catch (err) {
+        showToast('ส่งข้อความไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูล', true);
+      }
+    });
+
+    clearChatBtn.addEventListener('click', async () => {
+      try {
+        await remove(ref(db, 'illegal_room/messages'));
+        showToast('ล้างข้อความทั้งหมดแล้ว');
+      } catch (err) {
+        showToast('ไม่สามารถล้างข้อความได้', true);
+      }
+    });
+
+    leaveRoomBtn.addEventListener('click', async () => {
+      const prevNick = state.nickname;
+      state.unlocked = false;
+      state.nickname = '';
+      try {
+        sessionStorage.removeItem(SESSION_KEYS.sessionAuth);
+        sessionStorage.removeItem(SESSION_KEYS.sessionNick);
+      } catch (err) {}
+      if (prevNick) {
+        await removeMemberFromFirebase(prevNick);
+      }
+      roomPasscodeInput.value = '';
+      applyWorkspaceVisibility();
+      showToast('ออกจากห้องแชทแล้ว');
+    });
+
+    copySiteLinkBtn.addEventListener('click', () => {
+      copyToClipboard(getSiteEntryUrl(), 'คัดลอกลิงก์เข้าเว็บเรียบร้อยแล้ว');
+    });
+
+    copyGateLinkBtn.addEventListener('click', () => {
+      copyToClipboard(getSiteEntryUrl(), 'คัดลอกลิงก์เข้าเว็บเรียบร้อยแล้ว');
+    });
+
+    initSiteLinks();
+    startRealtimeListeners();
+
+    try {
+      const savedNick = sessionStorage.getItem(SESSION_KEYS.sessionNick) || '';
+      const savedAuth = sessionStorage.getItem(SESSION_KEYS.sessionAuth) === '1';
+      if (savedAuth && savedNick && validateNickname(savedNick).ok) {
+        state.nickname = savedNick;
+        state.unlocked = true;
+        registerMemberInFirebase(state.nickname);
+      }
+    } catch (err) {}
+
+    applyWorkspaceVisibility();
   </script>
 </body>
 </html>
