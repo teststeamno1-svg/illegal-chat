@@ -241,7 +241,7 @@
           <div class="mt-5 rounded-2xl border border-white/10 bg-black/45 p-3.5 text-xs text-zinc-300">
             <div class="font-semibold text-amber-200">สิทธิ์ไมค์และกล้อง</div>
             <p class="mt-1 leading-relaxed text-zinc-400">
-              เมื่อกด <strong class="text-emerald-300">โทรคุย</strong>, <strong class="text-sky-300">เปิดกล้อง</strong> หรือ <strong class="text-amber-300">ถ่ายรูป</strong> บนมือถือ ให้กด <strong class="text-white">อนุญาต (Allow)</strong> บนหน้าต่างเบราว์เซอร์
+              เมื่อกด <strong class="text-emerald-300">โทรคุย</strong> หรือ <strong class="text-sky-300">เปิดกล้อง</strong> เบราว์เซอร์จะเด้งให้กด <strong class="text-white">อนุญาต (Allow)</strong> และสามารถเตรียมสิทธิ์ล่วงหน้าได้ด้วยปุ่มด้านล่าง
             </p>
             <button
               id="requestMediaPermBtn"
@@ -273,7 +273,7 @@
               <button
                 id="voiceCallBtn"
                 type="button"
-                class="hidden items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
               >
                 <span>📞</span>
                 <span>โทรคุย</span>
@@ -281,7 +281,7 @@
               <button
                 id="videoCallBtn"
                 type="button"
-                class="hidden items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
               >
                 <span>📹</span>
                 <span>เปิดกล้อง</span>
@@ -296,7 +296,7 @@
             </div>
           </div>
 
-          <!-- กล่องสายเรียกเข้าแบบเรียลไทม์ (สไตล์ Messenger) -->
+          <!-- กล่องสายเรียกเข้าแบบเรียลไทม์ -->
           <div
             id="incomingCallBanner"
             class="mt-3 hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/60 bg-emerald-950/80 px-4 py-3 shadow-lg"
@@ -345,13 +345,6 @@
                   ปิดไมค์
                 </button>
                 <button
-                  id="switchCamBtn"
-                  type="button"
-                  class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/20"
-                >
-                  สลับกล้อง
-                </button>
-                <button
                   id="toggleCamBtn"
                   type="button"
                   class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/20"
@@ -385,6 +378,35 @@
             </div>
           </div>
 
+          <!-- กล่องถ่ายรูปสดจากกล้อง / เลือกรูปจากอัลบั้ม -->
+          <div
+            id="cameraCaptureModal"
+            class="mt-3 hidden rounded-2xl border border-amber-400/40 bg-zinc-950/95 p-3.5"
+          >
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-200">ถ่ายรูปจากกล้อง</span>
+              <div class="flex items-center gap-2">
+                <button
+                  id="snapPhotoBtn"
+                  type="button"
+                  class="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-300"
+                >
+                  ถ่ายและส่งรูป
+                </button>
+                <button
+                  id="closeCameraModalBtn"
+                  type="button"
+                  class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"
+                >
+                  ปิดกล้อง
+                </button>
+              </div>
+            </div>
+            <div class="overflow-hidden rounded-xl border border-white/10 bg-black aspect-video">
+              <video id="snapPreviewVideo" autoplay playsinline muted class="h-full w-full object-cover"></video>
+            </div>
+          </div>
+
           <!-- กล่องข้อความ -->
           <div
             id="messagesContainer"
@@ -392,22 +414,15 @@
             aria-live="polite"
           ></div>
 
-          <!-- ตัวรับไฟล์ถ่ายรูปจากกล้องมือถือ และเลือกรูปจากเครื่อง -->
+          <!-- อินพุตเลือกรูปจากอัลบั้ม/ไฟล์ -->
           <input
-            id="cameraPhotoInput"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            class="hidden"
-          />
-          <input
-            id="galleryPhotoInput"
+            id="photoFileInput"
             type="file"
             accept="image/*"
             class="hidden"
           />
 
-          <!-- ฟอร์มส่งข้อความ ถ่ายรูป และส่งรูป -->
+          <!-- ฟอร์มส่งข้อความ ถ่ายรูป และเปิดอัลบั้ม -->
           <form id="messageForm" class="space-y-3 border-t border-white/10 pt-4">
             <div class="grid gap-3 sm:grid-cols-12">
               <div class="sm:col-span-4">
@@ -428,24 +443,26 @@
 
               <div class="sm:col-span-8">
                 <label for="chatInput" class="mb-1 block text-[11px] font-medium text-zinc-400">
-                  ข้อความหรือรูปภาพ
+                  ข้อความ
                 </label>
                 <div class="flex items-center gap-1.5 sm:gap-2">
                   <button
-                    id="takePhotoBtn"
+                    id="openCameraBtn"
                     type="button"
-                    title="ถ่ายรูปด้วยกล้องมือถือ"
-                    class="shrink-0 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.98]"
+                    title="ถ่ายรูป"
+                    class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.98]"
                   >
-                    📷
+                    <span>📷</span>
+                    <span class="hidden sm:inline">ถ่ายรูป</span>
                   </button>
                   <button
-                    id="pickPhotoBtn"
+                    id="openAlbumBtn"
                     type="button"
-                    title="เลือกรูปภาพจากเครื่อง"
-                    class="shrink-0 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-sm font-semibold text-zinc-100 transition hover:border-amber-400/40 hover:bg-white/15 active:scale-[0.98]"
+                    title="เปิดอัลบั้มรูป"
+                    class="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-xs font-semibold text-zinc-100 transition hover:border-amber-400/40 hover:bg-white/15 active:scale-[0.98]"
                   >
-                    🖼️
+                    <span>🖼️</span>
+                    <span class="hidden sm:inline">อัลบั้ม</span>
                   </button>
                   <input
                     id="chatInput"
@@ -534,19 +551,18 @@
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
         { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:stun3.l.google.com:19302' },
       ],
       iceCandidatePoolSize: 10,
     };
 
     let peerConnection = null;
     let localStream = null;
+    let snapStream = null;
     let activeCallPeer = '';
     let activeCallRoomId = '';
     let activeCallVideoEnabled = false;
     let callEstablished = false;
     let micMuted = false;
-    let usingFrontCamera = true;
     let pendingIncomingCall = null;
     let callSignalUnsubs = [];
     let pendingRemoteCandidates = [];
@@ -587,20 +603,23 @@
     const callStagePanel = document.getElementById('callStagePanel');
     const callStatusText = document.getElementById('callStatusText');
     const toggleMicBtn = document.getElementById('toggleMicBtn');
-    const switchCamBtn = document.getElementById('switchCamBtn');
     const toggleCamBtn = document.getElementById('toggleCamBtn');
     const hangupCallBtn = document.getElementById('hangupCallBtn');
     const remoteVideo = document.getElementById('remoteVideo');
     const remoteAudio = document.getElementById('remoteAudio');
     const localVideo = document.getElementById('localVideo');
 
+    const cameraCaptureModal = document.getElementById('cameraCaptureModal');
+    const snapPreviewVideo = document.getElementById('snapPreviewVideo');
+    const snapPhotoBtn = document.getElementById('snapPhotoBtn');
+    const closeCameraModalBtn = document.getElementById('closeCameraModalBtn');
+
     const chatModeHeading = document.getElementById('chatModeHeading');
     const chatModeSubtext = document.getElementById('chatModeSubtext');
     const messagesContainer = document.getElementById('messagesContainer');
-    const cameraPhotoInput = document.getElementById('cameraPhotoInput');
-    const galleryPhotoInput = document.getElementById('galleryPhotoInput');
-    const takePhotoBtn = document.getElementById('takePhotoBtn');
-    const pickPhotoBtn = document.getElementById('pickPhotoBtn');
+    const photoFileInput = document.getElementById('photoFileInput');
+    const openCameraBtn = document.getElementById('openCameraBtn');
+    const openAlbumBtn = document.getElementById('openAlbumBtn');
     const messageForm = document.getElementById('messageForm');
     const recipientInput = document.getElementById('recipientInput');
     const chatInput = document.getElementById('chatInput');
@@ -793,18 +812,12 @@
     function isMessageVisibleToCurrentUser(msg) {
       if (!msg || msg.deleted) return false;
       const recipient = String(msg.recipient || '').trim();
-      const me = String(state.nickname || '').toLowerCase();
-      const sender = String(msg.sender || '').toLowerCase();
-      const selectedTarget = String(recipientInput.value || '').trim().toLowerCase();
-
-      if (selectedTarget) {
-        const to = recipient.toLowerCase();
-        return (sender === me && to === selectedTarget) || (sender === selectedTarget && to === me);
-      }
-
       if (!recipient) return true;
+      const me = String(state.nickname || '').toLowerCase();
       if (!me) return true;
-      return sender === me || recipient.toLowerCase() === me;
+      const sender = String(msg.sender || '').toLowerCase();
+      const to = recipient.toLowerCase();
+      return sender === me || to === me;
     }
 
     function updateChatModeHeader() {
@@ -813,25 +826,21 @@
 
       if (isPrivate) {
         chatModeHeading.textContent = `แชทส่วนตัวกับ ${target}`;
-        chatModeSubtext.textContent = `คุยส่วนตัวกับ "${target}" • กดโทรคุย เปิดกล้อง หรือส่งรูปได้`;
+        chatModeSubtext.textContent = `คุยส่วนตัวกับ "${target}" • กดโทรคุยหรือเปิดกล้องได้`;
         selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-left text-sm font-semibold text-zinc-200 transition hover:border-amber-400/40 hover:bg-white/5';
         publicRoomBadge.className = 'rounded-lg bg-white/10 px-2.5 py-0.5 text-[11px] text-zinc-400';
         headerSwitchPublicBtn.classList.remove('hidden');
-        voiceCallBtn.classList.remove('hidden');
-        voiceCallBtn.classList.add('inline-flex');
-        videoCallBtn.classList.remove('hidden');
-        videoCallBtn.classList.add('inline-flex');
       } else {
         chatModeHeading.textContent = 'แชทรวม';
         chatModeSubtext.textContent = 'ประวัติการสนทนาของทุกคนถูกเก็บไว้อย่างต่อเนื่อง';
         selectPublicChatBtn.className = 'flex w-full items-center justify-between rounded-2xl border border-amber-400 bg-amber-500/20 px-4 py-3 text-left text-sm font-bold text-amber-100 shadow-md shadow-amber-500/10 transition';
         publicRoomBadge.className = 'rounded-lg bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-zinc-950';
         headerSwitchPublicBtn.classList.add('hidden');
-        voiceCallBtn.classList.add('hidden');
-        voiceCallBtn.classList.remove('inline-flex');
-        videoCallBtn.classList.add('hidden');
-        videoCallBtn.classList.remove('inline-flex');
       }
+      voiceCallBtn.classList.remove('hidden');
+      voiceCallBtn.classList.add('inline-flex');
+      videoCallBtn.classList.remove('hidden');
+      videoCallBtn.classList.add('inline-flex');
     }
 
     function selectPrivateRoomAndFocus(nick) {
@@ -924,7 +933,7 @@
         messagesContainer.innerHTML = `
           <div class="flex h-full min-h-[260px] flex-col items-center justify-center text-center text-xs text-zinc-500">
             <p>ยังไม่มีข้อความในห้องนี้</p>
-            <p class="mt-1 text-[11px] text-zinc-600">พิมพ์ข้อความ ถ่ายรูป หรือส่งรูปด้านล่างได้เลย</p>
+            <p class="mt-1 text-[11px] text-zinc-600">พิมพ์ข้อความ ถ่ายรูป หรือเปิดอัลบั้มส่งรูปด้านล่างได้เลย</p>
           </div>
         `;
         return;
@@ -1004,6 +1013,44 @@
       });
     }
 
+    function stopSnapCamera() {
+      if (snapStream) {
+        snapStream.getTracks().forEach((t) => {
+          try {
+            t.stop();
+          } catch (e) {}
+        });
+        snapStream = null;
+      }
+      if (snapPreviewVideo) snapPreviewVideo.srcObject = null;
+      cameraCaptureModal.classList.add('hidden');
+    }
+
+    async function sendPhotoDataUrl(imageDataUrl) {
+      if (!imageDataUrl || !state.unlocked || !state.nickname) return;
+      const rawRecipient = recipientInput.value.trim();
+      if (rawRecipient && rawRecipient.toLowerCase() === state.nickname.toLowerCase()) {
+        showToast('ไม่สามารถส่งแชทส่วนตัวถึงชื่อเล่นของตัวเองได้', true);
+        return;
+      }
+
+      const caption = chatInput.value.trim();
+      chatInput.value = '';
+
+      try {
+        await push(ref(db, 'illegal_room/messages'), {
+          sender: state.nickname,
+          recipient: rawRecipient,
+          text: caption,
+          imageData: imageDataUrl,
+          timestamp: Date.now(),
+        });
+        showToast('ส่งรูปภาพเรียบร้อยแล้ว');
+      } catch (err) {
+        showToast('ส่งรูปภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', true);
+      }
+    }
+
     function compressImageToDataUrl(file, maxDimension = 1024, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1036,51 +1083,63 @@
       });
     }
 
-    async function handleSelectedPhotoFile(file) {
-      if (!file || !state.unlocked || !state.nickname) return;
-      const rawRecipient = recipientInput.value.trim();
-      if (rawRecipient && rawRecipient.toLowerCase() === state.nickname.toLowerCase()) {
-        showToast('ไม่สามารถส่งแชทส่วนตัวถึงชื่อเล่นของตัวเองได้', true);
-        return;
+    openCameraBtn.addEventListener('click', async () => {
+      try {
+        stopSnapCamera();
+        snapStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+        snapPreviewVideo.srcObject = snapStream;
+        snapPreviewVideo.play().catch(() => {});
+        cameraCaptureModal.classList.remove('hidden');
+      } catch (err) {
+        photoFileInput.value = '';
+        photoFileInput.click();
       }
+    });
 
+    snapPhotoBtn.addEventListener('click', async () => {
+      if (!snapPreviewVideo || !snapPreviewVideo.videoWidth) return;
+      const maxDim = 1024;
+      let w = snapPreviewVideo.videoWidth;
+      let h = snapPreviewVideo.videoHeight;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) {
+          h = Math.round((h * maxDim) / w);
+          w = maxDim;
+        } else {
+          w = Math.round((w * maxDim) / h);
+          h = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(snapPreviewVideo, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      stopSnapCamera();
+      await sendPhotoDataUrl(dataUrl);
+    });
+
+    closeCameraModalBtn.addEventListener('click', stopSnapCamera);
+
+    openAlbumBtn.addEventListener('click', () => {
+      photoFileInput.value = '';
+      photoFileInput.click();
+    });
+
+    photoFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
       try {
         showToast('กำลังเตรียมรูปภาพ...');
-        const imageData = await compressImageToDataUrl(file);
-        const caption = chatInput.value.trim();
-        chatInput.value = '';
-
-        await push(ref(db, 'illegal_room/messages'), {
-          sender: state.nickname,
-          recipient: rawRecipient,
-          text: caption,
-          imageData,
-          timestamp: Date.now(),
-        });
-        showToast('ส่งรูปภาพเรียบร้อยแล้ว');
+        const compressed = await compressImageToDataUrl(file);
+        await sendPhotoDataUrl(compressed);
       } catch (err) {
-        showToast('ส่งรูปภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', true);
+        showToast('เลือกรูปภาพไม่สำเร็จ', true);
       }
-    }
-
-    takePhotoBtn.addEventListener('click', () => {
-      cameraPhotoInput.value = '';
-      cameraPhotoInput.click();
-    });
-
-    pickPhotoBtn.addEventListener('click', () => {
-      galleryPhotoInput.value = '';
-      galleryPhotoInput.click();
-    });
-
-    cameraPhotoInput.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) await handleSelectedPhotoFile(file);
-    });
-
-    galleryPhotoInput.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) await handleSelectedPhotoFile(file);
     });
 
     async function requestPermissionsProactively() {
@@ -1132,7 +1191,6 @@
       activeCallVideoEnabled = false;
       callEstablished = false;
       micMuted = false;
-      usingFrontCamera = true;
       pendingIncomingCall = null;
       toggleMicBtn.textContent = 'ปิดไมค์';
 
@@ -1268,7 +1326,7 @@
         autoGainControl: true,
       };
       const videoConstraints = withVideo
-        ? { facingMode: usingFrontCamera ? 'user' : 'environment' }
+        ? { facingMode: { ideal: 'user' } }
         : false;
 
       try {
@@ -1290,11 +1348,19 @@
     }
 
     async function startPrivateCall(withVideo) {
-      const target = recipientInput.value.trim();
+      let target = recipientInput.value.trim();
       if (!target) {
-        showToast('กรุณาเลือกชื่อคนที่ต้องการคุยส่วนตัวก่อน', true);
-        return;
+        const firstOther = state.members.find(
+          (m) => m.toLowerCase() !== state.nickname.toLowerCase()
+        );
+        if (!firstOther) {
+          showToast('ยังไม่มีผู้ใช้อื่นในห้องให้โทรหา', true);
+          return;
+        }
+        target = firstOther;
+        selectPrivateRoomAndFocus(target);
       }
+
       if (target.toLowerCase() === state.nickname.toLowerCase()) {
         showToast('ไม่สามารถโทรหาชื่อเล่นตัวเองได้', true);
         return;
@@ -1444,33 +1510,6 @@
       toggleMicBtn.textContent = micMuted ? 'เปิดไมค์' : 'ปิดไมค์';
     });
 
-    switchCamBtn.addEventListener('click', async () => {
-      if (!peerConnection || !localStream) return;
-      usingFrontCamera = !usingFrontCamera;
-      try {
-        const nextStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: usingFrontCamera ? 'user' : 'environment' },
-        });
-        const nextVideoTrack = nextStream.getVideoTracks()[0];
-        const sender = peerConnection.getSenders().find((s) => s.track && s.track.kind === 'video');
-        if (sender) {
-          await sender.replaceTrack(nextVideoTrack);
-        } else {
-          peerConnection.addTrack(nextVideoTrack, localStream);
-        }
-        localStream.getVideoTracks().forEach((t) => t.stop());
-        localStream.getVideoTracks().forEach((t) => localStream.removeTrack(t));
-        localStream.addTrack(nextVideoTrack);
-        localVideo.srcObject = localStream;
-        localVideo.play().catch(() => {});
-        activeCallVideoEnabled = true;
-        showToast(usingFrontCamera ? 'สลับเป็นกล้องหน้าแล้ว' : 'สลับเป็นกล้องหลังแล้ว');
-      } catch (err) {
-        usingFrontCamera = !usingFrontCamera;
-        showToast('สลับกล้องไม่ได้บนอุปกรณ์นี้', true);
-      }
-    });
-
     toggleCamBtn.addEventListener('click', async () => {
       if (!peerConnection || !localStream) return;
       const existingVideo = localStream.getVideoTracks()[0];
@@ -1479,9 +1518,7 @@
         showToast(existingVideo.enabled ? 'เปิดกล้องแล้ว' : 'ปิดกล้องแล้ว');
       } else {
         try {
-          const camStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: usingFrontCamera ? 'user' : 'environment' },
-          });
+          const camStream = await navigator.mediaDevices.getUserMedia({ video: true });
           const newVideoTrack = camStream.getVideoTracks()[0];
           localStream.addTrack(newVideoTrack);
           peerConnection.addTrack(newVideoTrack, localStream);
@@ -1628,6 +1665,7 @@
 
     leaveRoomBtn.addEventListener('click', async () => {
       const prevNick = state.nickname;
+      stopSnapCamera();
       await cleanupCallMedia(true);
       state.unlocked = false;
       state.nickname = '';
