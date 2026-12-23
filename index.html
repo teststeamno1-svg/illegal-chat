@@ -238,7 +238,7 @@
 
     let snapStream = null;
     let snapFacing = "user";
-    let callCtx = { pc: null, localStream: null, peerKey: "", peerName: "", callId: "", isVideo: false, micOn: true, camOn: true };
+    let callCtx = { pc: null, localStream: null, peerKey: "", peerName: "", callId: "", isVideo: false, micOn: true, camOn: true, remoteReady: false, pendingCandidates: [] };
     let pendingIncoming = null;
     const seenSignals = new Set();
 
@@ -538,6 +538,14 @@
       snapModal.classList.remove("flex");
     });
 
+    async function flushPendingCandidates(pc) {
+      if (!pc || !callCtx.remoteReady || !callCtx.pendingCandidates.length) return;
+      const queue = callCtx.pendingCandidates.splice(0);
+      for (const cand of queue) {
+        await pc.addIceCandidate(cand).catch(() => {});
+      }
+    }
+
     function createPeerConnection(peerKey, callId) {
       const pc = new RTCPeerConnection(RTC_CONFIG);
       pc.onicecandidate = (ev) => {
@@ -553,12 +561,23 @@
         }).catch(() => {});
       };
       pc.ontrack = (ev) => {
-        if (ev.streams && ev.streams[0]) remoteVideo.srcObject = ev.streams[0];
+        if (ev.streams && ev.streams[0]) {
+          remoteVideo.srcObject = ev.streams[0];
+          remoteVideo.play?.().catch(() => {});
+          callStatusLabel.textContent = "เชื่อมต่อสำเร็จแล้ว";
+        }
       };
-      pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "connected") callStatusLabel.textContent = "เชื่อมต่อสำเร็จแล้ว";
-        if (pc.connectionState === "failed" || pc.connectionState === "disconnected") cleanupCall(true);
+      const syncConnState = () => {
+        const st = pc.connectionState;
+        const ice = pc.iceConnectionState;
+        if (st === "connected" || ice === "connected" || ice === "completed") {
+          callStatusLabel.textContent = "เชื่อมต่อสำเร็จแล้ว";
+        } else if (st === "failed" || ice === "failed" || st === "disconnected") {
+          cleanupCall(true);
+        }
       };
+      pc.onconnectionstatechange = syncConnState;
+      pc.oniceconnectionstatechange = syncConnState;
       return pc;
     }
 
@@ -595,9 +614,7 @@
       if (callCtx.localStream) { callCtx.localStream.getTracks().forEach((t) => t.stop()); callCtx.localStream = null; }
       localVideo.srcObject = null;
       remoteVideo.srcObject = null;
-      callCtx.peerKey = "";
-      callCtx.peerName = "";
-      callCtx.callId = "";
+      callCtx = { pc: null, localStream: null, peerKey: "", peerName: "", callId: "", isVideo: false, micOn: true, camOn: true, remoteReady: false, pendingCandidates: [] };
       callModal.classList.add("hidden");
       callModal.classList.remove("flex");
     }
@@ -611,7 +628,7 @@
         const stream = await getMedia(isVideo);
         const pc = createPeerConnection(peerKey, callId);
         stream.getTracks().forEach((t) => pc.addTrack(t, stream));
-        callCtx = { ...callCtx, pc, localStream: stream, peerKey, peerName, callId, isVideo, micOn: true, camOn: isVideo };
+        callCtx = { pc, localStream: stream, peerKey, peerName, callId, isVideo, micOn: true, camOn: isVideo, remoteReady: false, pendingCandidates: [] };
         localVideo.srcObject = stream;
         openCallUi(peerName, isVideo, "กำลังเรียกสาย...");
 
@@ -679,11 +696,14 @@
         const stream = await getMedia(Boolean(sig.isVideo));
         const pc = createPeerConnection(peerKey, sig.callId);
         stream.getTracks().forEach((t) => pc.addTrack(t, stream));
-        callCtx = { ...callCtx, pc, localStream: stream, peerKey, peerName: sig.from, callId: sig.callId, isVideo: Boolean(sig.isVideo), micOn: true, camOn: Boolean(sig.isVideo) };
+        callCtx = { pc, localStream: stream, peerKey, peerName: sig.from, callId: sig.callId, isVideo: Boolean(sig.isVideo), micOn: true, camOn: Boolean(sig.isVideo), remoteReady: false, pendingCandidates: [] };
         localVideo.srcObject = stream;
         openCallUi(sig.from, Boolean(sig.isVideo), "กำลังเชื่อมต่อ...");
 
         await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
+        callCtx.remoteReady = true;
+        await flushPendingCandidates(pc);
+
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         const ansId = `a_${Date.now()}`;
@@ -744,16 +764,21 @@
           incomingModal.classList.add("flex");
         } else if (sig.type === "answer" && callCtx.pc && sig.callId === callCtx.callId) {
           await callCtx.pc.setRemoteDescription({ type: "answer", sdp: sig.sdp }).catch(() => {});
+          callCtx.remoteReady = true;
+          await flushPendingCandidates(callCtx.pc);
           callStatusLabel.textContent = "รับสายแล้ว กำลังเชื่อมเสียง/ภาพ...";
-        } else if (sig.type === "candidate" && callCtx.pc && sig.callId === callCtx.callId && sig.candidate) {
-          await callCtx.pc.addIceCandidate(sig.candidate).catch(() => {});
+        } else if (sig.type === "candidate" && sig.callId === callCtx.callId && sig.candidate) {
+          if (callCtx.pc && callCtx.remoteReady) {
+            await callCtx.pc.addIceCandidate(sig.candidate).catch(() => {});
+          } else {
+            callCtx.pendingCandidates.push(sig.candidate);
+          }
         } else if (sig.type === "hangup" && sig.callId === callCtx.callId) {
           cleanupCall(false);
         }
       });
     }
 
-    // ล้างเฉพาะข้อความที่อยู่ในห้องปัจจุบัน (แชทรวม หรือแชทส่วนตัวกับคนนั้น)
     clearBtn.addEventListener("click", async () => {
       if (!state.me) return;
       const toDelete = state.messages.filter(isMessageInCurrentRoom);
