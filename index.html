@@ -305,12 +305,12 @@
       messagesBox.innerHTML = visible.length
         ? visible.map((m) => {
             const mine = keyOf(m.sender) === meKey;
-            const safeId = esc(m.id || "");
+            const safeKey = esc(m._key || m.id || "");
             return `
-              <div class="group flex flex-col ${mine ? "items-end" : "items-start"}">
+              <div class="flex flex-col ${mine ? "items-end" : "items-start"}">
                 <div class="mb-1 flex items-center gap-2 px-1 text-[11px] text-zinc-400">
                   <span>${esc(m.sender)}${m.recipient ? ` → ${esc(m.recipient)}` : ""}</span>
-                  ${mine && safeId ? `<button type="button" data-msg-id="${safeId}" class="del-msg-btn rounded px-1.5 py-0.5 text-[10px] text-rose-300 hover:bg-rose-500/20">ลบ</button>` : ""}
+                  ${mine && safeKey ? `<button type="button" data-msg-key="${safeKey}" class="del-msg-btn rounded border border-rose-400/35 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-200 active:bg-rose-500/30">ลบ</button>` : ""}
                 </div>
                 <div class="max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm ${mine ? "bg-sky-400 font-medium text-zinc-950" : "border border-white/10 bg-zinc-900 text-zinc-100"}">
                   ${m.imageData ? `<img src="${m.imageData}" class="max-h-64 rounded-xl object-contain" />` : ""}
@@ -323,13 +323,15 @@
 
       document.querySelectorAll(".del-msg-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          const msgId = btn.getAttribute("data-msg-id");
-          if (!msgId) return;
-          const targetMsg = state.messages.find((x) => x && x.id === msgId);
+          const msgKey = btn.getAttribute("data-msg-key");
+          if (!msgKey) return;
+          const targetMsg = state.messages.find((x) => x && (x._key === msgKey || x.id === msgKey));
           if (!targetMsg || keyOf(targetMsg.sender) !== keyOf(state.me)) return;
+          btn.disabled = true;
           try {
-            await remove(ref(db, `illegal_room/messages/${msgId}`));
+            await remove(ref(db, `illegal_room/messages/${targetMsg._key || msgKey}`));
           } catch {
+            btn.disabled = false;
             setSyncState("ลบข้อความไม่ได้ (ตรวจ Rules)", false, true);
           }
         });
@@ -362,7 +364,7 @@
 
     onValue(ref(db, "illegal_room/messages"), (snap) => {
       const raw = snap.val() || {};
-      state.messages = Object.entries(raw).map(([k, v]) => ({ id: (v && v.id) || k, ...(v || {}) }));
+      state.messages = Object.entries(raw).map(([k, v]) => ({ _key: k, id: (v && v.id) || k, ...(v || {}) }));
       renderMessages();
     });
 
@@ -756,7 +758,7 @@
       if (!state.me) return;
       const toDelete = state.messages.filter(isMessageInCurrentRoom);
       await Promise.all(
-        toDelete.map((m) => (m && m.id ? remove(ref(db, `illegal_room/messages/${m.id}`)).catch(() => {}) : Promise.resolve()))
+        toDelete.map((m) => (m && m._key ? remove(ref(db, `illegal_room/messages/${m._key}`)).catch(() => {}) : Promise.resolve()))
       );
     });
 
