@@ -151,6 +151,7 @@
       <div class="grid gap-3 sm:grid-cols-2">
         <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
           <video id="remoteVideo" autoplay playsinline class="h-64 w-full object-cover"></video>
+          <audio id="remoteAudio" autoplay playsinline class="hidden"></audio>
           <span class="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[11px]">คู่สนทนา</span>
         </div>
         <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
@@ -241,11 +242,12 @@
     const toggleCamBtn = document.getElementById("toggleCamBtn");
     const hangupBtn = document.getElementById("hangupBtn");
     const remoteVideo = document.getElementById("remoteVideo");
+    const remoteAudio = document.getElementById("remoteAudio");
     const localVideo = document.getElementById("localVideo");
 
     let snapStream = null;
     let snapFacing = "user";
-    let callCtx = { pc: null, localStream: null, remoteStream: null, peerKey: "", peerName: "", callId: "", isVideo: false, micOn: true, camOn: true, remoteReady: false };
+    let callCtx = { pc: null, localStream: null, remoteStream: null, remoteAudioStream: null, peerKey: "", peerName: "", callId: "", isVideo: false, micOn: true, camOn: true, remoteReady: false };
     const candidateQueues = new Map();
     let pendingIncoming = null;
     const seenSignals = new Set();
@@ -562,11 +564,21 @@
       }
     }
 
+    function playRemoteMedia() {
+      remoteAudio.muted = false;
+      remoteVideo.muted = false;
+      remoteAudio.play?.().catch(() => {});
+      remoteVideo.play?.().catch(() => {});
+    }
+
     function createPeerConnection(peerKey, callId) {
       const pc = new RTCPeerConnection(RTC_CONFIG);
       const remoteStream = new MediaStream();
+      const remoteAudioStream = new MediaStream();
       callCtx.remoteStream = remoteStream;
+      callCtx.remoteAudioStream = remoteAudioStream;
       remoteVideo.srcObject = remoteStream;
+      remoteAudio.srcObject = remoteAudioStream;
 
       pc.onicecandidate = (ev) => {
         if (!ev.candidate) return;
@@ -582,14 +594,16 @@
       };
 
       pc.ontrack = (ev) => {
-        if (ev.track) remoteStream.addTrack(ev.track);
-        if (ev.streams && ev.streams[0]) {
-          ev.streams[0].getTracks().forEach((t) => {
-            if (!remoteStream.getTracks().some((rt) => rt.id === t.id)) remoteStream.addTrack(t);
-          });
-        }
+        const tracks = ev.streams && ev.streams[0] ? ev.streams[0].getTracks() : (ev.track ? [ev.track] : []);
+        tracks.forEach((t) => {
+          if (!remoteStream.getTracks().some((rt) => rt.id === t.id)) remoteStream.addTrack(t);
+          if (t.kind === "audio" && !remoteAudioStream.getTracks().some((at) => at.id === t.id)) {
+            remoteAudioStream.addTrack(t);
+          }
+        });
         remoteVideo.srcObject = remoteStream;
-        remoteVideo.play?.().catch(() => {});
+        remoteAudio.srcObject = remoteAudioStream;
+        playRemoteMedia();
         callStatusLabel.textContent = "เชื่อมต่อสำเร็จแล้ว";
       };
 
@@ -597,6 +611,7 @@
         const st = pc.connectionState;
         const ice = pc.iceConnectionState;
         if (st === "connected" || ice === "connected" || ice === "completed") {
+          playRemoteMedia();
           callStatusLabel.textContent = "เชื่อมต่อสำเร็จแล้ว";
         } else if (ice === "checking" || st === "connecting") {
           callStatusLabel.textContent = "กำลังเชื่อมเสียง/ภาพ...";
@@ -619,7 +634,7 @@
     async function getMedia(isVideo) {
       try {
         return await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true },
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
           video: isVideo ? { facingMode: "user" } : false
         });
       } catch {
@@ -636,6 +651,7 @@
       toggleCamBtn.textContent = isVideo ? "ปิดกล้อง" : "เปิดกล้อง";
       callModal.classList.remove("hidden");
       callModal.classList.add("flex");
+      playRemoteMedia();
     }
 
     function cleanupCall(notifyPeer) {
@@ -654,9 +670,11 @@
       if (callCtx.pc) { callCtx.pc.close(); callCtx.pc = null; }
       if (callCtx.localStream) { callCtx.localStream.getTracks().forEach((t) => t.stop()); callCtx.localStream = null; }
       if (callCtx.remoteStream) { callCtx.remoteStream.getTracks().forEach((t) => t.stop()); callCtx.remoteStream = null; }
+      if (callCtx.remoteAudioStream) { callCtx.remoteAudioStream.getTracks().forEach((t) => t.stop()); callCtx.remoteAudioStream = null; }
       localVideo.srcObject = null;
       remoteVideo.srcObject = null;
-      callCtx = { pc: null, localStream: null, remoteStream: null, peerKey: "", peerName: "", callId: "", isVideo: false, micOn: true, camOn: true, remoteReady: false };
+      remoteAudio.srcObject = null;
+      callCtx = { pc: null, localStream: null, remoteStream: null, remoteAudioStream: null, peerKey: "", peerName: "", callId: "", isVideo: false, micOn: true, camOn: true, remoteReady: false };
       callModal.classList.add("hidden");
       callModal.classList.remove("flex");
     }
@@ -669,7 +687,7 @@
       try {
         const stream = await getMedia(isVideo);
         const hasVideo = stream.getVideoTracks().length > 0;
-        callCtx = { pc: null, localStream: stream, remoteStream: null, peerKey, peerName, callId, isVideo: hasVideo, micOn: true, camOn: hasVideo, remoteReady: false };
+        callCtx = { pc: null, localStream: stream, remoteStream: null, remoteAudioStream: null, peerKey, peerName, callId, isVideo: hasVideo, micOn: true, camOn: hasVideo, remoteReady: false };
         const pc = createPeerConnection(peerKey, callId);
         callCtx.pc = pc;
         stream.getTracks().forEach((t) => pc.addTrack(t, stream));
@@ -739,7 +757,7 @@
       try {
         const stream = await getMedia(Boolean(sig.isVideo));
         const hasVideo = stream.getVideoTracks().length > 0;
-        callCtx = { pc: null, localStream: stream, remoteStream: null, peerKey, peerName: sig.from, callId: sig.callId, isVideo: hasVideo, micOn: true, camOn: hasVideo, remoteReady: false };
+        callCtx = { pc: null, localStream: stream, remoteStream: null, remoteAudioStream: null, peerKey, peerName: sig.from, callId: sig.callId, isVideo: hasVideo, micOn: true, camOn: hasVideo, remoteReady: false };
         const pc = createPeerConnection(peerKey, sig.callId);
         callCtx.pc = pc;
         stream.getTracks().forEach((t) => pc.addTrack(t, stream));
@@ -761,6 +779,7 @@
           sdp: answer.sdp,
           timestamp: Date.now()
         });
+        playRemoteMedia();
       } catch {
         cleanupCall(true);
       }
@@ -812,6 +831,7 @@
           await callCtx.pc.setRemoteDescription({ type: "answer", sdp: sig.sdp }).catch(() => {});
           callCtx.remoteReady = true;
           await flushCandidatesForCall(sig.callId, callCtx.pc);
+          playRemoteMedia();
           callStatusLabel.textContent = "รับสายแล้ว กำลังเชื่อมเสียง/ภาพ...";
         } else if (sig.type === "candidate" && sig.callId && sig.candidate) {
           if (callCtx.pc && callCtx.remoteReady && sig.callId === callCtx.callId) {
