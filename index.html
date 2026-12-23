@@ -1,17 +1,14 @@
 <!DOCTYPE html>
-<html lang="th" data-build="v2026-cheat-hub">
+<html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
-  <title>Cheat Hub — ห้องแชทโปรแกรมช่วยเล่นและ Mod</title>
+  <title>Cheat Chat — ห้องแชทส่วนตัวและแชทรวมโปรแกรมช่วยเล่น</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; }
     body {
-      background: linear-gradient(rgba(7, 8, 11, 0.82), rgba(7, 8, 11, 0.94)), url("Hack3.png?v=cheathub") center / cover fixed no-repeat;
+      background: linear-gradient(rgba(7, 8, 11, 0.78), rgba(7, 8, 11, 0.9)), url("Hack3.png") center / cover fixed no-repeat;
       min-height: 100dvh;
     }
   </style>
@@ -20,19 +17,13 @@
   <header class="sticky top-0 z-20 border-b border-white/10 bg-zinc-950/85 backdrop-blur">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
       <div class="flex items-center gap-3">
-        <img src="Hack3.png?v=cheathub" alt="Cheat Hub Logo" class="h-10 w-10 rounded-xl border border-white/20 object-cover" />
+        <img src="Hack3.png" alt="Cheat Logo" class="h-10 w-10 rounded-xl border border-white/20 object-cover" />
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base font-bold text-white sm:text-lg">Cheat &amp; Mod Hub</h1>
-            <span class="rounded-md bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">cheatno1-chat</span>
-          </div>
+          <h1 class="text-base font-bold text-white sm:text-lg">Cheat Chat</h1>
           <p id="syncPill" class="text-xs text-amber-300">กำลังเชื่อมต่อฐานข้อมูล...</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button id="reloadBtn" type="button" class="rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs text-zinc-200">
-          รีเฟรชสด
-        </button>
         <span id="mePill" class="hidden rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs text-sky-200"></span>
         <button id="leaveBtn" type="button" class="hidden rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200">
           ออกจากห้อง
@@ -44,18 +35,18 @@
   <main class="mx-auto max-w-6xl px-4 py-6">
     <section id="gateSection" class="mx-auto max-w-md overflow-hidden rounded-3xl border border-white/15 bg-zinc-950/90 shadow-2xl">
       <div class="relative h-44 w-full overflow-hidden border-b border-white/10">
-        <img src="Hack3.png?v=cheathub" alt="Cheat Hub Cover" class="h-full w-full object-cover" />
+        <img src="Hack3.png" alt="Cheat Cover" class="h-full w-full object-cover" />
         <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
         <div class="absolute right-4 bottom-3 left-4">
-          <p class="text-xs text-sky-300">คอมมูนิตี้พูดคุยโปรแกรมช่วยเล่น • ออนไลน์ข้ามเครื่อง</p>
-          <h2 class="text-xl font-bold text-white">Cheat &amp; Mod Hub</h2>
+          <p class="text-xs text-sky-300">ห้องแชทโปรแกรมช่วยเล่น • แชท • ถ่ายรูป • โทร/เปิดกล้อง</p>
+          <h2 class="text-xl font-bold text-white">Cheat Chat</h2>
         </div>
       </div>
 
       <form id="entryForm" class="space-y-4 p-6">
         <div>
           <label for="nickInput" class="mb-1 block text-xs font-semibold text-zinc-300">ชื่อเล่น (2–16 ตัวอักษร ห้ามเว้นวรรค)</label>
-          <input id="nickInput" type="text" maxlength="16" required placeholder="เช่น ModTester01" class="w-full rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
+          <input id="nickInput" type="text" maxlength="16" required placeholder="เช่น CheatUser01" class="w-full rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
         </div>
         <div>
           <label for="passInput" class="mb-1 block text-xs font-semibold text-zinc-300">รหัสผ่านเข้าห้อง</label>
@@ -77,23 +68,29 @@
         <button id="publicBtn" type="button" class="mt-3 w-full rounded-xl border border-sky-400 bg-sky-500/20 px-3.5 py-2.5 text-left text-sm font-bold text-sky-100">
           💬 แชทรวมโปรแกรมช่วยเล่น
         </button>
-        <div class="mt-3 flex flex-wrap gap-1.5">
-          <button type="button" data-topic="[อัปเดต] " class="topic-btn rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-zinc-300">#อัปเดต</button>
-          <button type="button" data-topic="[Config] " class="topic-btn rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-zinc-300">#Config</button>
-          <button type="button" data-topic="[บัค/แก้] " class="topic-btn rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-zinc-300">#บัค</button>
+        <div class="mt-3">
+          <input id="searchMemberInput" type="search" placeholder="ค้นหาชื่อคนเพื่อแชทส่วนตัว..." class="w-full rounded-xl border border-white/15 bg-zinc-900 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none" />
         </div>
         <ul id="memberList" class="mt-3 max-h-80 space-y-2 overflow-y-auto"></ul>
       </aside>
 
-      <div class="flex min-h-[520px] flex-col justify-between rounded-3xl border border-white/15 bg-zinc-950/90 p-4 lg:col-span-8">
-        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+      <div class="flex min-h-[540px] flex-col justify-between rounded-3xl border border-white/15 bg-zinc-950/90 p-4 lg:col-span-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <div>
             <h2 id="roomTitle" class="text-base font-bold text-white">แชทรวมโปรแกรมช่วยเล่น</h2>
-            <p id="roomSub" class="text-xs text-zinc-400">แชร์ทริค ตั้งค่า โค้ด และรูปภาพผ่านฐานข้อมูลกลาง cheatno1-chat</p>
+            <p id="roomSub" class="text-xs text-zinc-400">คุยเรื่องโปรแกรมช่วยเล่น Cheat และ Mod ออนไลน์</p>
           </div>
-          <button id="clearBtn" type="button" class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-zinc-200">
-            ล้างแชท
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="voiceCallBtn" type="button" disabled class="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 disabled:opacity-40">
+              📞 โทรคุย
+            </button>
+            <button id="videoCallBtn" type="button" disabled class="rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 disabled:opacity-40">
+              📹 เปิดกล้อง
+            </button>
+            <button id="clearBtn" type="button" class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-zinc-200">
+              ล้างแชท
+            </button>
+          </div>
         </div>
 
         <div id="messagesBox" class="my-3 flex-1 space-y-2.5 overflow-y-auto rounded-2xl border border-white/10 bg-black/55 p-3.5"></div>
@@ -101,16 +98,72 @@
         <input id="photoInput" type="file" accept="image/*" class="hidden" />
         <form id="sendForm" class="flex items-center gap-2">
           <button id="photoBtn" type="button" class="h-11 rounded-xl border border-white/15 bg-white/10 px-3 text-sm" title="ส่งรูปภาพ">🖼️</button>
-          <input id="msgInput" type="text" placeholder="พิมพ์เรื่องโปรแกรมช่วยเล่น, ตั้งค่า, หรือคำถาม..." class="h-11 flex-1 rounded-xl border border-white/15 bg-zinc-900 px-3.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
+          <button id="cameraSnapBtn" type="button" class="h-11 rounded-xl border border-white/15 bg-white/10 px-3 text-sm" title="ถ่ายรูปภาพ">📷</button>
+          <input id="msgInput" type="text" placeholder="พิมพ์ข้อความคุยเรื่องโปรแกรมช่วยเล่น / cheat..." class="h-11 flex-1 rounded-xl border border-white/15 bg-zinc-900 px-3.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
           <button type="submit" class="h-11 rounded-xl bg-sky-400 px-5 text-sm font-bold text-zinc-950">ส่ง</button>
         </form>
       </div>
     </section>
   </main>
 
+  <!-- โมดัลถ่ายรูปภาพ -->
+  <div id="snapModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/85 p-4 backdrop-blur">
+    <div class="w-full max-w-md space-y-3 rounded-3xl border border-white/15 bg-zinc-950 p-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">ถ่ายรูปภาพ</h3>
+        <button id="switchSnapCamBtn" type="button" class="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-xs">สลับกล้อง</button>
+      </div>
+      <video id="snapVideo" autoplay playsinline muted class="h-64 w-full rounded-2xl bg-black object-cover"></video>
+      <canvas id="snapCanvas" class="hidden"></canvas>
+      <div class="flex gap-2">
+        <button id="captureSendBtn" type="button" class="flex-1 rounded-xl bg-sky-400 py-2.5 text-sm font-bold text-zinc-950">ถ่ายและส่งเลย</button>
+        <button id="closeSnapBtn" type="button" class="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- โมดัลสายเรียกเข้า -->
+  <div id="incomingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur">
+    <div class="w-full max-w-sm space-y-4 rounded-3xl border border-sky-400/40 bg-zinc-950 p-6 text-center">
+      <p id="incomingTitle" class="text-base font-bold text-white">มีสายเรียกเข้า</p>
+      <p id="incomingType" class="text-xs text-sky-300">สายเสียง</p>
+      <div class="flex gap-3">
+        <button id="acceptCallBtn" type="button" class="flex-1 rounded-xl bg-emerald-400 py-2.5 text-sm font-bold text-zinc-950">รับสาย</button>
+        <button id="rejectCallBtn" type="button" class="flex-1 rounded-xl bg-rose-500 py-2.5 text-sm font-bold text-white">ปฏิเสธ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างโทรคุย / เปิดกล้อง -->
+  <div id="callModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 p-4 backdrop-blur">
+    <div class="w-full max-w-2xl space-y-4 rounded-3xl border border-white/15 bg-zinc-950 p-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="callPeerLabel" class="text-sm font-bold text-white">กำลังเชื่อมต่อ...</h3>
+          <p id="callStatusLabel" class="text-xs text-emerald-300">รอสัญญาณ</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="toggleMicBtn" type="button" class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs">ปิดไมค์</button>
+          <button id="toggleCamBtn" type="button" class="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs">ปิดกล้อง</button>
+          <button id="hangupBtn" type="button" class="rounded-xl bg-rose-500 px-4 py-1.5 text-xs font-bold text-white">วางสาย</button>
+        </div>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
+          <video id="remoteVideo" autoplay playsinline class="h-64 w-full object-cover"></video>
+          <span class="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[11px]">คู่สนทนา</span>
+        </div>
+        <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-black">
+          <video id="localVideo" autoplay playsinline muted class="h-64 w-full object-cover"></video>
+          <span class="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-[11px]">คุณ</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, remove, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, update, remove, onValue, onChildAdded, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBPoUPybeixDiLoIs97cUvAnaVgk-VAOU8",
@@ -126,16 +179,16 @@
     const EXPECTED_PASS = "555";
     const STALE_MS = 25000;
     const HEARTBEAT_MS = 6000;
+    const RTC_CONFIG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    const state = { me: "", target: "", members: [], messages: [], connected: false };
+    const state = { me: "", target: "", search: "", members: [], messages: [], connected: false };
     const keyOf = (s) => String(s || "").trim().toLowerCase().replace(/[.#$[\]/]+/g, "_");
     const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
     const syncPill = document.getElementById("syncPill");
-    const reloadBtn = document.getElementById("reloadBtn");
     const mePill = document.getElementById("mePill");
     const leaveBtn = document.getElementById("leaveBtn");
     const gateSection = document.getElementById("gateSection");
@@ -146,36 +199,58 @@
     const gateError = document.getElementById("gateError");
     const joinBtn = document.getElementById("joinBtn");
     const onlineCount = document.getElementById("onlineCount");
+    const searchMemberInput = document.getElementById("searchMemberInput");
     const memberList = document.getElementById("memberList");
     const publicBtn = document.getElementById("publicBtn");
     const roomTitle = document.getElementById("roomTitle");
     const roomSub = document.getElementById("roomSub");
+    const voiceCallBtn = document.getElementById("voiceCallBtn");
+    const videoCallBtn = document.getElementById("videoCallBtn");
     const clearBtn = document.getElementById("clearBtn");
     const messagesBox = document.getElementById("messagesBox");
     const photoInput = document.getElementById("photoInput");
     const photoBtn = document.getElementById("photoBtn");
+    const cameraSnapBtn = document.getElementById("cameraSnapBtn");
     const sendForm = document.getElementById("sendForm");
     const msgInput = document.getElementById("msgInput");
 
-    reloadBtn.addEventListener("click", () => {
-      const url = new URL(window.location.href);
-      url.searchParams.set("v", String(Date.now()));
-      window.location.replace(url.toString());
-    });
+    const snapModal = document.getElementById("snapModal");
+    const snapVideo = document.getElementById("snapVideo");
+    const snapCanvas = document.getElementById("snapCanvas");
+    const switchSnapCamBtn = document.getElementById("switchSnapCamBtn");
+    const captureSendBtn = document.getElementById("captureSendBtn");
+    const closeSnapBtn = document.getElementById("closeSnapBtn");
 
-    document.querySelectorAll(".topic-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const prefix = btn.getAttribute("data-topic") || "";
-        if (!msgInput.value.startsWith(prefix)) {
-          msgInput.value = `${prefix}${msgInput.value}`;
-        }
-        msgInput.focus();
-      });
-    });
+    const incomingModal = document.getElementById("incomingModal");
+    const incomingTitle = document.getElementById("incomingTitle");
+    const incomingType = document.getElementById("incomingType");
+    const acceptCallBtn = document.getElementById("acceptCallBtn");
+    const rejectCallBtn = document.getElementById("rejectCallBtn");
+
+    const callModal = document.getElementById("callModal");
+    const callPeerLabel = document.getElementById("callPeerLabel");
+    const callStatusLabel = document.getElementById("callStatusLabel");
+    const toggleMicBtn = document.getElementById("toggleMicBtn");
+    const toggleCamBtn = document.getElementById("toggleCamBtn");
+    const hangupBtn = document.getElementById("hangupBtn");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const localVideo = document.getElementById("localVideo");
+
+    let snapStream = null;
+    let snapFacing = "user";
+    let callCtx = { pc: null, localStream: null, peerKey: "", peerName: "", callId: "", isVideo: false, iceListenerOff: null, signalListenerOff: null, micOn: true, camOn: true };
+    let pendingIncoming = null;
+    const seenSignals = new Set();
 
     function setSyncState(text, ok = false, err = false) {
       syncPill.textContent = text;
       syncPill.className = `text-xs ${err ? "text-rose-400" : ok ? "text-emerald-300" : "text-amber-300"}`;
+    }
+
+    function updateCallButtons() {
+      const hasPeer = Boolean(state.target && keyOf(state.target) !== keyOf(state.me));
+      voiceCallBtn.disabled = !hasPeer;
+      videoCallBtn.disabled = !hasPeer;
     }
 
     function activeMembers() {
@@ -186,7 +261,11 @@
     function renderMembers() {
       const list = activeMembers();
       onlineCount.textContent = `${list.length} คน`;
-      const others = list.filter((m) => keyOf(m.name) !== keyOf(state.me));
+      const q = keyOf(state.search);
+      const others = list
+        .filter((m) => keyOf(m.name) !== keyOf(state.me))
+        .filter((m) => !q || keyOf(m.name).includes(q));
+
       memberList.innerHTML = others.length
         ? others.map((m) => {
             const active = keyOf(state.target) === keyOf(m.name);
@@ -194,13 +273,14 @@
               active ? "border-sky-400 bg-sky-500/20 font-bold text-sky-100" : "border-white/10 bg-black/50 text-zinc-200"
             }"><span>● ${esc(m.name)}</span><span class="text-xs text-sky-300">แชทส่วนตัว</span></button></li>`;
           }).join("")
-        : `<li class="rounded-xl border border-dashed border-white/10 p-3 text-center text-xs text-zinc-400">ยังไม่มีผู้ใช้ออนไลน์คนอื่น</li>`;
+        : `<li class="rounded-xl border border-dashed border-white/10 p-3 text-center text-xs text-zinc-400">${q ? "ไม่พบชื่อที่ค้นหา" : "ยังไม่มีผู้ใช้ออนไลน์คนอื่น"}</li>`;
 
       document.querySelectorAll(".dm-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.target = btn.getAttribute("data-nick") || "";
           roomTitle.textContent = `แชทส่วนตัวกับ ${state.target}`;
-          roomSub.textContent = "ข้อความส่วนตัวจะเห็นเฉพาะคุณกับคู่สนทนา";
+          roomSub.textContent = "ข้อความส่วนตัว โทรคุย และเปิดกล้องเฉพาะคุณกับคู่สนทนา";
+          updateCallButtons();
           renderMembers();
           renderMessages();
         });
@@ -259,6 +339,12 @@
     setInterval(heartbeat, HEARTBEAT_MS);
     window.addEventListener("pagehide", () => {
       if (state.me) remove(ref(db, `illegal_room/members/${keyOf(state.me)}`)).catch(() => {});
+      cleanupCall(false);
+    });
+
+    searchMemberInput.addEventListener("input", () => {
+      state.search = searchMemberInput.value;
+      renderMembers();
     });
 
     entryForm.addEventListener("submit", async (e) => {
@@ -286,6 +372,7 @@
       joinBtn.disabled = true;
       state.me = nick;
       await heartbeat();
+      listenSignals();
       joinBtn.disabled = false;
 
       gateSection.classList.add("hidden");
@@ -293,6 +380,7 @@
       mePill.textContent = nick;
       mePill.classList.remove("hidden");
       leaveBtn.classList.remove("hidden");
+      updateCallButtons();
       renderMembers();
       renderMessages();
     });
@@ -300,7 +388,8 @@
     publicBtn.addEventListener("click", () => {
       state.target = "";
       roomTitle.textContent = "แชทรวมโปรแกรมช่วยเล่น";
-      roomSub.textContent = "แชร์ทริค ตั้งค่า โค้ด และรูปภาพผ่านฐานข้อมูลกลาง cheatno1-chat";
+      roomSub.textContent = "คุยเรื่องโปรแกรมช่วยเล่น Cheat และ Mod ออนไลน์";
+      updateCallButtons();
       renderMembers();
       renderMessages();
     });
@@ -330,6 +419,18 @@
       await sendPayload({ text });
     });
 
+    function compressDataUrl(img, maxDim = 800, quality = 0.72) {
+      let { width: w, height: h } = img;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      return c.toDataURL("image/jpeg", quality);
+    }
+
     photoBtn.addEventListener("click", () => { photoInput.value = ""; photoInput.click(); });
     photoInput.addEventListener("change", (e) => {
       const f = e.target.files && e.target.files[0];
@@ -338,16 +439,7 @@
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 800;
-          let { width: w, height: h } = img;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-            else { w = Math.round((w * maxDim) / h); h = maxDim; }
-          }
-          const c = document.createElement("canvas");
-          c.width = w; c.height = h;
-          c.getContext("2d").drawImage(img, 0, 0, w, h);
-          sendPayload({ text: msgInput.value.trim(), imageData: c.toDataURL("image/jpeg", 0.72) });
+          sendPayload({ text: msgInput.value.trim(), imageData: compressDataUrl(img) });
           msgInput.value = "";
         };
         img.src = reader.result;
@@ -355,19 +447,296 @@
       reader.readAsDataURL(f);
     });
 
+    async function startSnapCamera() {
+      stopSnapCamera();
+      try {
+        snapStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: snapFacing }, audio: false });
+        snapVideo.srcObject = snapStream;
+      } catch {
+        snapStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        snapVideo.srcObject = snapStream;
+      }
+    }
+
+    function stopSnapCamera() {
+      if (snapStream) {
+        snapStream.getTracks().forEach((t) => t.stop());
+        snapStream = null;
+      }
+    }
+
+    cameraSnapBtn.addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      snapModal.classList.remove("hidden");
+      snapModal.classList.add("flex");
+      try {
+        await startSnapCamera();
+      } catch (e) {
+        setSyncState("เปิดกล้องถ่ายรูปไม่ได้", false, true);
+        snapModal.classList.add("hidden");
+        snapModal.classList.remove("flex");
+      }
+    });
+
+    switchSnapCamBtn.addEventListener("click", async () => {
+      snapFacing = snapFacing === "user" ? "environment" : "user";
+      await startSnapCamera().catch(() => {});
+    });
+
+    captureSendBtn.addEventListener("click", () => {
+      if (!snapVideo.videoWidth) return;
+      snapCanvas.width = snapVideo.videoWidth;
+      snapCanvas.height = snapVideo.videoHeight;
+      snapCanvas.getContext("2d").drawImage(snapVideo, 0, 0);
+      const img = new Image();
+      img.onload = () => {
+        sendPayload({ text: msgInput.value.trim(), imageData: compressDataUrl(img) });
+        msgInput.value = "";
+      };
+      img.src = snapCanvas.toDataURL("image/jpeg", 0.78);
+      stopSnapCamera();
+      snapModal.classList.add("hidden");
+      snapModal.classList.remove("flex");
+    });
+
+    closeSnapBtn.addEventListener("click", () => {
+      stopSnapCamera();
+      snapModal.classList.add("hidden");
+      snapModal.classList.remove("flex");
+    });
+
+    function createPeerConnection(peerKey, callId) {
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      pc.onicecandidate = (ev) => {
+        if (!ev.candidate) return;
+        const candId = `c_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        set(ref(db, `illegal_room/signals/${peerKey}/${candId}`), {
+          id: candId,
+          type: "candidate",
+          callId,
+          from: state.me,
+          candidate: ev.candidate.toJSON(),
+          timestamp: Date.now()
+        }).catch(() => {});
+      };
+      pc.ontrack = (ev) => {
+        if (ev.streams && ev.streams[0]) remoteVideo.srcObject = ev.streams[0];
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "connected") callStatusLabel.textContent = "เชื่อมต่อสำเร็จแล้ว";
+        if (pc.connectionState === "failed" || pc.connectionState === "disconnected") cleanupCall(true);
+      };
+      return pc;
+    }
+
+    async function getMedia(isVideo) {
+      return navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: isVideo ? { facingMode: "user" } : false
+      });
+    }
+
+    function openCallUi(peerName, isVideo, statusText) {
+      callPeerLabel.textContent = `${isVideo ? "วิดีโอคอล" : "โทรคุย"}กับ ${peerName}`;
+      callStatusLabel.textContent = statusText;
+      callCtx.micOn = true;
+      callCtx.camOn = isVideo;
+      toggleMicBtn.textContent = "ปิดไมค์";
+      toggleCamBtn.textContent = isVideo ? "ปิดกล้อง" : "เปิดกล้อง";
+      callModal.classList.remove("hidden");
+      callModal.classList.add("flex");
+    }
+
+    function cleanupCall(notifyPeer) {
+      if (notifyPeer && callCtx.peerKey && callCtx.callId) {
+        const hangId = `h_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        set(ref(db, `illegal_room/signals/${callCtx.peerKey}/${hangId}`), {
+          id: hangId,
+          type: "hangup",
+          callId: callCtx.callId,
+          from: state.me,
+          timestamp: Date.now()
+        }).catch(() => {});
+      }
+      if (callCtx.pc) { callCtx.pc.close(); callCtx.pc = null; }
+      if (callCtx.localStream) { callCtx.localStream.getTracks().forEach((t) => t.stop()); callCtx.localStream = null; }
+      localVideo.srcObject = null;
+      remoteVideo.srcObject = null;
+      callCtx.peerKey = "";
+      callCtx.peerName = "";
+      callCtx.callId = "";
+      callModal.classList.add("hidden");
+      callModal.classList.remove("flex");
+    }
+
+    async function startOutgoingCall(isVideo) {
+      if (!state.target || callCtx.pc) return;
+      const peerName = state.target;
+      const peerKey = keyOf(peerName);
+      const callId = `call_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      try {
+        const stream = await getMedia(isVideo);
+        const pc = createPeerConnection(peerKey, callId);
+        stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+        callCtx = { ...callCtx, pc, localStream: stream, peerKey, peerName, callId, isVideo, micOn: true, camOn: isVideo };
+        localVideo.srcObject = stream;
+        openCallUi(peerName, isVideo, "กำลังเรียกสาย...");
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        const sigId = `o_${Date.now()}`;
+        await set(ref(db, `illegal_room/signals/${peerKey}/${sigId}`), {
+          id: sigId,
+          type: "offer",
+          callId,
+          from: state.me,
+          isVideo,
+          sdp: offer.sdp,
+          timestamp: Date.now()
+        });
+      } catch (e) {
+        cleanupCall(false);
+        setSyncState("เริ่มโทร/เปิดกล้องไม่ได้ (ตรวจสิทธิ์)", false, true);
+      }
+    }
+
+    voiceCallBtn.addEventListener("click", () => startOutgoingCall(false));
+    videoCallBtn.addEventListener("click", () => startOutgoingCall(true));
+
+    toggleMicBtn.addEventListener("click", () => {
+      if (!callCtx.localStream) return;
+      callCtx.micOn = !callCtx.micOn;
+      callCtx.localStream.getAudioTracks().forEach((t) => { t.enabled = callCtx.micOn; });
+      toggleMicBtn.textContent = callCtx.micOn ? "ปิดไมค์" : "เปิดไมค์";
+    });
+
+    toggleCamBtn.addEventListener("click", async () => {
+      if (!callCtx.pc) return;
+      if (!callCtx.localStream) return;
+      let vTrack = callCtx.localStream.getVideoTracks()[0];
+      if (!vTrack) {
+        try {
+          const vStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+          vTrack = vStream.getVideoTracks()[0];
+          callCtx.localStream.addTrack(vTrack);
+          callCtx.pc.addTrack(vTrack, callCtx.localStream);
+          localVideo.srcObject = callCtx.localStream;
+          callCtx.camOn = true;
+          toggleCamBtn.textContent = "ปิดกล้อง";
+          return;
+        } catch {
+          return;
+        }
+      }
+      callCtx.camOn = !callCtx.camOn;
+      vTrack.enabled = callCtx.camOn;
+      toggleCamBtn.textContent = callCtx.camOn ? "ปิดกล้อง" : "เปิดกล้อง";
+    });
+
+    hangupBtn.addEventListener("click", () => cleanupCall(true));
+
+    acceptCallBtn.addEventListener("click", async () => {
+      const sig = pendingIncoming;
+      pendingIncoming = null;
+      incomingModal.classList.add("hidden");
+      incomingModal.classList.remove("flex");
+      if (!sig) return;
+
+      const peerKey = keyOf(sig.from);
+      try {
+        const stream = await getMedia(Boolean(sig.isVideo));
+        const pc = createPeerConnection(peerKey, sig.callId);
+        stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+        callCtx = { ...callCtx, pc, localStream: stream, peerKey, peerName: sig.from, callId: sig.callId, isVideo: Boolean(sig.isVideo), micOn: true, camOn: Boolean(sig.isVideo) };
+        localVideo.srcObject = stream;
+        openCallUi(sig.from, Boolean(sig.isVideo), "กำลังเชื่อมต่อ...");
+
+        await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        const ansId = `a_${Date.now()}`;
+        await set(ref(db, `illegal_room/signals/${peerKey}/${ansId}`), {
+          id: ansId,
+          type: "answer",
+          callId: sig.callId,
+          from: state.me,
+          sdp: answer.sdp,
+          timestamp: Date.now()
+        });
+      } catch {
+        cleanupCall(true);
+      }
+    });
+
+    rejectCallBtn.addEventListener("click", () => {
+      const sig = pendingIncoming;
+      pendingIncoming = null;
+      incomingModal.classList.add("hidden");
+      incomingModal.classList.remove("flex");
+      if (sig) {
+        const hId = `h_${Date.now()}`;
+        set(ref(db, `illegal_room/signals/${keyOf(sig.from)}/${hId}`), {
+          id: hId,
+          type: "hangup",
+          callId: sig.callId,
+          from: state.me,
+          timestamp: Date.now()
+        }).catch(() => {});
+      }
+    });
+
+    let signalsSubscribed = false;
+    function listenSignals() {
+      if (signalsSubscribed || !state.me) return;
+      signalsSubscribed = true;
+      const myKey = keyOf(state.me);
+      const startedAt = Date.now() - 10000;
+
+      onChildAdded(ref(db, `illegal_room/signals/${myKey}`), async (snap) => {
+        const sig = snap.val();
+        if (!sig || !sig.id || seenSignals.has(sig.id)) return;
+        seenSignals.add(sig.id);
+        remove(snap.ref).catch(() => {});
+        if (Number(sig.timestamp || 0) < startedAt) return;
+
+        if (sig.type === "offer") {
+          if (callCtx.pc || pendingIncoming) {
+            const hId = `h_${Date.now()}`;
+            set(ref(db, `illegal_room/signals/${keyOf(sig.from)}/${hId}`), { id: hId, type: "hangup", callId: sig.callId, from: state.me, timestamp: Date.now() }).catch(() => {});
+            return;
+          }
+          pendingIncoming = sig;
+          incomingTitle.textContent = `${sig.from} กำลังโทรหาคุณ`;
+          incomingType.textContent = sig.isVideo ? "สายวิดีโอคอล / เปิดกล้อง" : "สายโทรคุยเสียง";
+          incomingModal.classList.remove("hidden");
+          incomingModal.classList.add("flex");
+        } else if (sig.type === "answer" && callCtx.pc && sig.callId === callCtx.callId) {
+          await callCtx.pc.setRemoteDescription({ type: "answer", sdp: sig.sdp }).catch(() => {});
+          callStatusLabel.textContent = "รับสายแล้ว กำลังเชื่อมเสียง/ภาพ...";
+        } else if (sig.type === "candidate" && callCtx.pc && sig.callId === callCtx.callId && sig.candidate) {
+          await callCtx.pc.addIceCandidate(sig.candidate).catch(() => {});
+        } else if (sig.type === "hangup" && sig.callId === callCtx.callId) {
+          cleanupCall(false);
+        }
+      });
+    }
+
     clearBtn.addEventListener("click", async () => {
       await remove(ref(db, "illegal_room/messages")).catch(() => {});
     });
 
     leaveBtn.addEventListener("click", async () => {
       const prev = state.me;
+      cleanupCall(true);
       state.me = "";
       state.target = "";
+      signalsSubscribed = false;
       if (prev) await remove(ref(db, `illegal_room/members/${keyOf(prev)}`)).catch(() => {});
       roomSection.classList.add("hidden");
       gateSection.classList.remove("hidden");
       mePill.classList.add("hidden");
       leaveBtn.classList.add("hidden");
+      updateCallButtons();
     });
   </script>
 </body>
